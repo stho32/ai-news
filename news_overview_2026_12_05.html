@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>News Übersicht - Letzte 7 Tage</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        h1 {
+            color: #333;
+        }
+        h2 {
+            color: #555;
+            border-bottom: 2px solid #ddd;
+            padding-bottom: 10px;
+            margin-top: 30px;
+        }
+        .article {
+            margin-bottom: 25px;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 5px;
+        }
+        .article-title {
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        .article-date {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+        .article-summary {
+            margin-bottom: 10px;
+        }
+        .article-link {
+            color: #0066cc;
+            text-decoration: none;
+        }
+        .article-link:hover {
+            text-decoration: underline;
+        }
+        /* R00011: Section-Summary-Block, leicht abgesetzt von Einzel-Artikeln */
+        .section-summary {
+            margin: 10px 0 20px 0;
+            padding: 12px 16px;
+            background-color: #eef4fb;
+            border-left: 4px solid #0066cc;
+            color: #234;
+        }
+        /* R00012: Changelog-Digest-Block — visuell distinkt vom Section-Summary */
+        .changelog-digest {
+            margin: 10px 0 15px 0;
+            padding: 12px 16px;
+            background-color: #fff7e6;
+            border-left: 4px solid #d97706;
+            color: #3a2a00;
+        }
+        .changelog-links {
+            list-style: disc inside;
+            padding-left: 0;
+            margin: 0 0 25px 0;
+        }
+        .changelog-links li {
+            margin: 4px 0;
+        }
+        .changelog-date {
+            color: #666;
+            font-size: 0.9em;
+            margin-left: 6px;
+        }
+        /* R00013: Wochen-Tenor — visuell die staerkste der drei
+           Verdichtungsklassen (overall > section-summary > changelog-digest).
+           Linker Rand kraeftiger, Schrift groesser, klar abgesetzte
+           Hintergrundfarbe — vom Leser auf den ersten Blick als
+           Zusammenfassung der Wochenausgabe erkennbar. */
+        .overall-summary {
+            margin: 10px 0 25px 0;
+            padding: 18px 22px;
+            background-color: #f0fbf3;
+            border-left: 6px solid #15803d;
+            font-size: 1.1em;
+            color: #14271d;
+        }
+        /* R00015: Stichpunkte in den Verdichtungsbloecken und
+           zugeklappte Artikel-/Linkbloecke (natives <details>, kein JS). */
+        .overall-summary h3 {
+            font-size: 1em;
+            color: #15803d;
+            margin: 12px 0 4px 0;
+        }
+        .overall-summary h3:first-child {
+            margin-top: 0;
+        }
+        .overall-summary ul,
+        .section-summary ul,
+        .changelog-digest ul {
+            margin: 4px 0;
+            padding-left: 20px;
+        }
+        .overall-summary li,
+        .section-summary li,
+        .changelog-digest li {
+            margin: 3px 0;
+        }
+        .overall-summary p,
+        .section-summary p,
+        .changelog-digest p {
+            margin: 0;
+        }
+        /* R00017: Vergleich mit den Vorwochen — steht ueber dem
+           Wochen-Tenor, ruhiger als dieser, Belege dezent. */
+        .trend-comparison {
+            margin: 10px 0 15px 0;
+            padding: 14px 22px;
+            background-color: #f5f3ff;
+            border-left: 6px solid #6d28d9;
+            color: #1e1536;
+        }
+        .trend-comparison h3 {
+            font-size: 1.1em;
+            color: #6d28d9;
+            margin: 0 0 6px 0;
+        }
+        .trend-comparison h4 {
+            font-size: 1em;
+            margin: 10px 0 4px 0;
+        }
+        .trend-comparison ul {
+            margin: 4px 0;
+            padding-left: 20px;
+        }
+        .trend-comparison li {
+            margin: 3px 0;
+        }
+        .trend-comparison p {
+            margin: 0;
+        }
+        .trend-evidence {
+            color: #666;
+            font-size: 0.9em;
+        }
+        .collapsed-block {
+            margin: 0 0 25px 0;
+        }
+        .collapsed-block > summary {
+            cursor: pointer;
+            color: #0066cc;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        /* R00014: Video-Kacheln — Nebenspur, deutlich schmaler als die
+           Artikel-Spalte, mehrere Kacheln pro Zeile. */
+        .video-tiles-heading {
+            font-size: 1.1em;
+            color: #555;
+            margin-top: 30px;
+        }
+        .video-tiles {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 16px;
+            margin-bottom: 30px;
+        }
+        .video-tile {
+            display: block;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            overflow: hidden;
+            padding-bottom: 10px;
+            text-decoration: none;
+            color: inherit;
+            background: #fff;
+        }
+        .video-tile:hover {
+            border-color: #0066cc;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+        }
+        .video-thumb {
+            width: 100%;
+            display: block;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+            background: #eee;
+        }
+        .video-title {
+            font-weight: bold;
+            font-size: 0.95em;
+            margin: 10px 10px 4px 10px;
+        }
+        .video-meta {
+            font-size: 0.8em;
+            color: #888;
+            margin: 0 10px 6px 10px;
+        }
+        .video-summary {
+            font-size: 0.85em;
+            color: #444;
+            margin: 0 10px;
+            line-height: 1.4;
+        }
+
+        /* R00011: Rueckspruglink zur index.html (oben und unten) */
+        .back-link {
+            display: inline-block;
+            margin: 10px 0 20px 0;
+            color: #0066cc;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <h1>News Übersicht der letzten 7 Tage</h1>
+    <a href="index.html" class="back-link">&larr; Zur&uuml;ck zur &Uuml;bersicht</a>
+    <div class="trend-comparison"><h3>Gegenüber den Vorwochen</h3><h4>Neu</h4><ul><li><strong>PQC-Migration</strong>: Cloud- und KI-Anbieter stellen auf NIST-konforme Post-Quanten-Verfahren um: TLS 1.2 wird abgeschaltet, ML-DSA und P-384-Zertifikate kommen in der Authentifizierung.</li><li><strong>Grok Build</strong>: Cursor und weitere Coding-Produkte laufen unter der Marke Grok Build; ein neu geschriebenes Agents Window zielt auf hunderte parallele Agents.</li><li><strong>Devin Cloud GPUs</strong>: Jede Devin-VM erhaelt eine physische NVIDIA T4 per PCI-Passthrough, mit Kartenpool und Streaming als H.264 ueber WebTransport.</li></ul><h4>Verstärkt</h4><ul><li><strong>Copilot-Code-Review</strong>: Code-Review waechst zu den Stufen Lite, Balanced und Max mit mehreren Modellen und ergaenzt Pruefungen auf Abhaengigkeits-Schwachstellen und Lizenzauflagen. <span class="trend-evidence">(28.11., 21.11., 14.11., 12.11.)</span></li><li><strong>MCP-Connectoren</strong>: Copilot bindet 17 weitere MCP-Connectoren an, darunter Azure DevOps, Trello und Cypress; vorher kamen schon Supabase, Box und Calendly hinzu. <span class="trend-evidence">(21.11.)</span></li><li><strong>Usage- und Billing-APIs</strong>: Die Nutzungs- und Abrechnungs-APIs liefern AI-Credit-Zaehler je Modell, Nutzer-IDs und ein 24-Monats-Fenster fuer Berichte. <span class="trend-evidence">(12.11.)</span></li></ul><h4>Abgeschwächt / verschwunden</h4><ul><li><strong>Modellankuendigungen</strong>: Gemini 4 Carbon, GPT-6.2 Astra und Claude Fable 5.2 kamen als Neuvorstellungen; neue Flaggschiff-Modelle fehlen in der aktuellen Woche, es bleibt bei Abkuendigungen. <span class="trend-evidence">(28.11., 21.11., 14.11., 12.11.)</span></li><li><strong>Muru</strong>: Zur WSGI/ASGI-Laufzeit Muru erschienen Beitraege zu HTTPS, Containern, Skalierung und Tracing; in der aktuellen Woche gibt es keine Fortsetzung. <span class="trend-evidence">(28.11.)</span></li><li><strong>Anthropic-IPO</strong>: S-1-Einreichung, Preisbildung und Roadshow zum Boersengang bestimmten die Meldungen; in der aktuellen Woche nur noch eine Krypto-Erklaerung. <span class="trend-evidence">(21.11., 12.11.)</span></li></ul></div>
+    <div class="overall-summary"><h3>Neue Modelle</h3><ul><li><strong>Microsoft-Decision-1.1</strong>: In Microsoft Foundry allgemein verfügbar, neu mit Bildeingabe, und dient als Entscheidungsmodell statt Chat-Modell in .NET-Agenten.</li><li><strong>Copilot-Review-Modelle</strong>: GPT-5.6 Luna, GPT-6.1 Sol, GPT-6 Astra und Claude Opus 5.5 tragen die Review-Stufen Lite, Balanced und Max.</li><li><strong>Claude Opus 4.8</strong>: Zum 30. November 2026 in allen Copilot-Erfahrungen abgekündigt, targeted organization model rules enden am 12. Januar 2027.</li></ul><h3>Sicherheit</h3><ul><li><strong>PQC-Migration</strong>: Acht große Cloud- und KI-Anbieter stützen die NIST-PQC-Empfehlung; die NSA drängt National-Security-Systeme zur Abkehr von DH, ECDH, DSA und P-256.</li><li><strong>GitHub Code Scanning</strong>: Über 200 Millionen erkannte Schwachstellen; vier Ebenen von /security-review über CodeQL und AI Scanning bis Deep Scan auf Basis von MDASH.</li><li><strong>Private Vulnerability Reporting</strong>: 85.520 Meldungen bis August 2026, das 8,4-fache des Vorjahres, bei wachsendem Triage-Backlog und 40.440 offenen Reports.</li><li><strong>Cognition PQC</strong>: TLS 1.3 mit hybridem Key Exchange auf allen öffentlichen Endpunkten, Abschaltung von TLS 1.2, P-384-Zertifikate und ML-DSA im OIDC-Login.</li></ul><h3>Besondere Entwicklungen</h3><ul><li><strong>Multi-Modell-Code-Review</strong>: Parallele Reviewer mit komplementären Modellen finden mehr kritische Bugs; Voting und agentische Aggregation bilden die Stufen Lite, Balanced und Max.</li><li><strong>Software-Factories</strong>: Factory Blueprints beschreiben Arbeitsflüsse deklarativ in YAML; Prognosen erwarten bis Ende 2027 selbstverbessernde Factories mit risikogestuften Reviews.</li><li><strong>Codegetriebene Bildgenerierung</strong>: LLMs wie Gemini 4 Neon erzeugen Grafiken als SVG, HTML/CSS oder Shader und halten sie editierbar, während Bitmap-Modelle bei Typografie zurückbleiben.</li><li><strong>atproto Spaces</strong>: Öffentliche Beta einer Protokollerweiterung für begrenzten Zugriff in sozialen Kontexten; über 1.300 PDS-Hosts aktivierten sie binnen 24 Stunden.</li></ul><h3>Sonstiges</h3><ul><li><strong>Grok Build</strong>: Cursor und die Coding-Produkte von SpaceXSI laufen unter dieser Marke; das neu geschriebene Agents Window zielt auf Hunderte parallele Agents.</li><li><strong>Devin Cloud GPUs</strong>: Jede VM erhält eine physische NVIDIA T4 per PCI-Passthrough, mit Zero-Trust-Kartenpool sowie NvFBC/NVENC-Streaming als H.264 über WebTransport.</li><li><strong>Datasette-Ökosystem</strong>: Datasette 1.0a46 importiert CSV und TSV stückweise mit Breaking Changes, Datasette-Charts 0.4a0 führt ein Plugin-Interface für eigene Diagrammtypen ein.</li><li><strong>Copilot-Plattform</strong>: VS Code v1.145 bis v1.148 mit Browser-Use, 17 neue MCP-Connectors sowie Usage- und Billing-APIs mit AI-Credit-Zählern je Modell.</li></ul></div>
+    <p>Generiert am: 05.12.2026 07:00 Uhr</p>
+    <p>Anzahl Artikel: 17 (zus&auml;tzlich 26 Changelog-Eintr&auml;ge aus 1 Quelle) (zus&auml;tzlich 2 Videos)</p>
+
+    <h2 class="video-tiles-heading">Videos der Woche</h2>
+    <div class="video-tiles">
+        <a class="video-tile" href="https://www.youtube.com/watch?v=bNP_w9rkg-g" target="_blank" rel="noopener noreferrer">
+            <img class="video-thumb" src="https://i.ytimg.com/vi/bNP_w9rkg-g/hqdefault.jpg" alt="" loading="lazy">
+            <div class="video-title">Warum KI NICHT teurer werden wird!</div>
+            <div class="video-meta">David Tielke &middot; 02.12.2026</div>
+            <div class="video-summary">Werbung: Dieses Video wird von Moonshot AI gesponsert. Kimi K3.1 Pro selbst testen: Werden die Tokenkosten für KI bald explodieren? OpenAI und Anthropic verbrennen Milliarden, ihre Abos enthalten ein Vielfaches ihres Preises an Tokens – irgendwann müssen die Preise doch steigen. Oder? In diesem…</div>
+        </a>
+        <a class="video-tile" href="https://www.youtube.com/watch?v=p_Gz-FDv-6I" target="_blank" rel="noopener noreferrer">
+            <img class="video-thumb" src="https://i.ytimg.com/vi/p_Gz-FDv-6I/hqdefault.jpg" alt="" loading="lazy">
+            <div class="video-title">I Interviewed 40 Of The Best Software Engineering Minds, They All Agreed On This</div>
+            <div class="video-meta">Modern Software Engineering (Dave Farley) &middot; 02.12.2026</div>
+            <div class="video-summary">What happens when you interview 40 of the best software minds like Kent Beck, Martin Fowler, Kevlin Henney, Allen Holub, Kelsey Hightower, Emily Bache, and Dave Farley? You discover the fundamental core of modern software engineering. Whether you practice Agile, XP, or TDD, learning how to become a…</div>
+        </a>
+    </div>
+
+    <h2>Anthropic News (1 Artikel)</h2>
+    <details class="collapsed-block"><summary>1 Artikel</summary>
+    <div class="article">
+        <div class="article-title">Joint statement on transition to post-quantum cryptography</div>
+        <div class="article-date">02.12.2026</div>
+        <div class="article-summary">Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI und Oracle unterstuetzen in einer gemeinsamen Erklaerung vom 2. Dezember 2026 die Empfehlung der US-Regierung, auf die Algorithmen der NIST-Post-Quantum-Cryptography-Standards (PQC) umzusteigen und die Migration so schnell wie moeglich vorzuziehen. Die Unterzeichner erklaeren, sie arbeiteten daran, Organisationen und Regierungen bei der Umsetzung dieser Umstellung im gesamten Internet zu unterstuetzen. Konkrete Zeitplaene, Algorithmen oder technische Migrationsschritte nennt die Erklaerung nicht; sie verweist lediglich auf die zugehoerige CISA-Mitteilung.</div>
+        <a href="https://www.anthropic.com/news/joint-statement-post-quantum-cryptography" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    </details>
+
+    <h2>GitHub Copilot Blog (4 Artikel)</h2>
+    <div class="section-summary"><ul><li><strong>200 Mio. Schwachstellen</strong>: GitHub findet Januar bis Oktober 2026 über 200 Millionen Schwachstellen, doppelt so viele wie im Vorjahr, getrieben durch KI-generierten Code.</li><li><strong>Mehrstufige Code-Sicherheit</strong>: Absicherung in vier Ebenen: /security-review, CodeQL plus AI Scanning, Standard AI Scan auf Default Branch, Deep Scan via MDASH in privater Vorschau.</li><li><strong>Copilot code review</strong>: Mehrere komplementaere Modelle statt eines Reviewers, in den Tiers Lite, Balanced und Max mit Voting oder agentischer Aggregation.</li><li><strong>Private Vulnerability Reporting</strong>: 85.520 Meldungen bis August 2026 bei 1,89 Millionen Repositories, doch der Triage-Backlog wuchs auf 40.440 offene Reports.</li></ul></div>
+    <details class="collapsed-block"><summary>4 Artikel</summary>
+    <div class="article">
+        <div class="article-title">How do you build securely when AI is writing more of the code?</div>
+        <div class="article-date">02.12.2026</div>
+        <div class="article-summary">Zwischen Januar und Oktober 2026 hat GitHub über 200 Millionen Schwachstellen erkannt, eine Verdopplung gegenüber dem Vorjahr, ausgelöst auch dadurch, dass KI-Agenten Code liefern, der alle Tests besteht und trotzdem etwa SQL-Injection enthält, wenn Suchtexte direkt in Queries interpoliert werden. GitHub staffelt die Absicherung deshalb über vier Ebenen im selben Workflow: Der lokale Befehl /security-review in der Copilot-App, der Copilot CLI oder Copilot Chat in VS Code prüft aktive Änderungen vor dem Pull Request, liefert priorisierte Befunde mit Fix-Vorschlägen und ändert den Code selbst nicht. Auf Pull Requests laufen CodeQL, das eine Code-Datenbank aufbaut und Query-Suites mit hoher Präzision und wenigen False Positives ausführt, und ergänzend AI Scanning, bei dem Agenten das Repository explorieren und dadurch auch Sprachen außerhalb der CodeQL-Abdeckung wie PHP sowie Fehler in der Geschäftslogik finden. Für unveränderten Bestandscode lässt sich mit Schreibrechten ein Standard AI Scan auf dem Default Branch starten; er nutzt ein proprietäres Harness mit mehreren Modellen, wählt Dateien und Funktionen innerhalb eines Zeitbudgets aus und legt seine Befunde neben CodeQL-Alerts im Code-Scanning-Backlog ab, wobei Duplikate zu bestehenden CodeQL-Alerts unterdrückt werden. Für Releases und Audits gibt es Deep Scan auf Basis von Microsofts Codename MDASH, derzeit in privater Vorschau. Agentic Autofix arbeitet über CodeQL, Standard AI Scan, Deep Scan und Partnerwerkzeuge hinweg, und die GitHub-Security-Extension bündelt alle Code-Scanning-Alerts in einem Security-Canvas innerhalb der Copilot-App.</div>
+        <a href="https://blog.github.com/security/application-security/how-do-you-build-securely-when-ai-is-writing-more-of-the-code/" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    <div class="article">
+        <div class="article-title">More agents, fewer blind spots: Inside GitHub Copilot code review</div>
+        <div class="article-date">30.11.2026</div>
+        <div class="article-summary">GitHub hat Copilot code review auf mehrere unabhängige Reviewer umgestellt, weil bei festem Preis mehrere kleinere Modelle mit komplementären Stärken mehr Fehler finden als ein einzelner stärkerer Reviewer: Bei einer Trefferwahrscheinlichkeit von 60 Prozent pro Durchlauf steigt die Chance, einen bestimmten Bug überhaupt zu finden, mit zwei parallelen Läufen auf 84 Prozent und mit drei auf 94 Prozent. Auf ReviewBench hebt die Kombination von GPT-6.1 Sol und Claude Opus 5.5 bei Kosten von 3 US-Dollar pro Pull Request die Rate gefundener kritischer Bugs um 4,9 Prozentpunkte, von 61,3 auf 66,2 Prozent. Darauf bauen die neuen Tiers auf: Lite kombiniert 4x GPT-5.6 Luna per Voting, Balanced 3x GPT-6.1 Sol mit agentischer Aggregation durch GPT-6 Astra, Max 4x GPT-6.1 Sol plus 2x Claude Opus 5.5 plus 2x GPT-6 Astra, aggregiert durch GPT-6.1 Sol. Voting dedupliziert Findings über einen Schwellenwert und ist billig und schnell, die agentische Aggregation prüft jeden Fund gegen nicht geänderte Dateien und entfernt False Positives, kostet dafür Latenz und Geld. Lite und Balanced sind median nach etwa vier Minuten fertig, Max braucht zwölf Minuten (90. Perzentil: 20) und kostet rund sechsmal so viel wie die jeweils vorige Stufe; Max hinterlässt etwa zwei Findings pro Review gegenüber 1,1 bis 1,2 bei Lite und Balanced. Datengrundlage waren Online-Experimente über 1,4 Millionen Pull Requests zwischen dem 16. September und 7. Oktober für Lite und Balanced sowie 30.000 interne Reviews für Max; als Nächstes will GitHub Reviewer-Personas dynamisch auf einzelne Teile eines Pull Requests verteilen.</div>
+        <a href="https://blog.github.com/ai-and-ml/github-copilot/more-agents-fewer-blind-spots-inside-github-copilot-code-review/" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    <div class="article">
+        <div class="article-title">More agents, fewer blind spots: Inside GitHub Copilot code review</div>
+        <div class="article-date">30.11.2026</div>
+        <div class="article-summary">GitHub hat Copilot code review auf mehrere unabhängige Reviewer mit komplementären Modellen umgestellt, weil die Wahrscheinlichkeit, einen bestimmten Bug zu finden, mit jedem parallelen Lauf steigt: bei 60 Prozent Trefferwahrscheinlichkeit pro Modell von 60 auf 84 Prozent mit zwei und 94 Prozent mit drei Läufen, wobei die Erträge ab dem dritten Durchlauf desselben Modells sinken. Der Nutzen des Mischens ist auf ReviewBench messbar: Kombiniert man GPT-6.1 Sol mit Claude Opus 5.5, steigt bei Kosten von 3 Dollar pro Pull Request die Quote gefundener kritischer Bugs um 4,9 Prozentpunkte von 61,3 auf 66,2 Prozent. Die Einzelbefunde führt Copilot per Voting zusammen, das schnelle, günstige Dedup-LLM-Calls nutzt und Findings unterhalb eines Vote-Schwellenwerts verwirft, oder per agentischer Aggregation, bei der ein Agent Befunde abgleicht, Widersprüche auflöst und False Positives gegen nicht geänderte Dateien prüft — teurer und langsamer, in den Experimenten aber qualitativ besser. Daraus entstanden drei Stufen: Lite mit 4× GPT-5.6 Luna plus Voting, Balanced mit 3× GPT-6.1 Sol plus Aggregation durch GPT-6 Astra, sowie Max mit 4× GPT-6.1 Sol, 2× Claude Opus 5.5 und 2× GPT-6 Astra, aggregiert durch GPT-6.1 Sol. Entwickelt wurden die Konfigurationen auf ReviewBench und validiert in Online-Experimenten über 1,4 Millionen Pull Requests (16. September bis 7. Oktober) sowie 30.000 interne Reviews bei GitHub und Microsoft (2. bis 7. Oktober); die Zielkosten steigen pro Stufe um etwa Faktor 6, und Max hinterlässt rund zwei Findings pro Review gegenüber 1,1 bis 1,2 bei Lite und Balanced. Lite und Balanced sind typischerweise in etwa vier Minuten fertig, Max braucht median zwölf Minuten und im 90. Perzentil bis zu 20 Minuten, weshalb GitHub als Nächstes an dynamischem Review arbeitet, das Reviewer-Personas gezielt einzelnen Teilen eines Pull Requests zuordnet.</div>
+        <a href="https://github.blog/ai-and-ml/github-copilot/more-agents-fewer-blind-spots-inside-github-copilot-code-review/" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    <div class="article">
+        <div class="article-title">Private vulnerability reporting is reshaping open source security on GitHub</div>
+        <div class="article-date">30.11.2026</div>
+        <div class="article-summary">GitHub hat Private Vulnerability Reporting (PVR, seit 2022 Beta, seit 2023 allgemein verfügbar) im Zeitraum Januar bis August 2026 starken Zuwachs verzeichnet: 85.520 gemeldete Schwachstellen, das 8,4-fache des Gesamtjahres 2025, bei 1.891.639 Repositories mit aktiviertem PVR (680.651 davon allein 2026, plus 40,2 Prozent gegenüber 2025) und 121.349 Ownern, die die Funktion erstmals einschalteten. Die Aktivierungsrate korreliert mit der Reichweite des Projekts: 36,8 Prozent der Repositories mit mindestens 10.000 Stars haben PVR aktiviert, 21,2 Prozent bei 1.000 bis 9.999 Stars. Maintainer skalierten die Triage absolut um mehr als das Sechsfache (51.257 Entscheidungen), deckten damit aber nur 59,9 Prozent des Volumens ab gegenüber 73,8 Prozent in 2024 und 72,9 Prozent in 2025; der Triage-Backlog wuchs von 6.256 Reports (28,5 Prozent) Ende 2025 auf 40.440 (37,6 Prozent) Ende August 2026, wobei das Median-Alter der offenen Reports durch den Neuzugang von 270 auf 72 Tage fiel und 5.959 Reports länger als 180 Tage unbearbeitet blieben. Die Datenqualität veröffentlichter Advisories (13.495 in 2026) bleibt hoch: Severity und betroffene Versionen sind zu 100 Prozent befüllt, 78,1 Prozent enthalten ein CVSS-Assessment (15,1 Prozentpunkte mehr als bei Nicht-PVR-Advisories), 99,8 Prozent eine Credit-Angabe, während die CWE-Abdeckung auf 38,2 Prozent fiel und CVSS v4 mit 5,7 Prozent weiter hinter CVSS v3 (58,5 Prozent) zurückliegt. Zur kollaborativen Patch-Erstellung wurden bis August 2026 für 12.401 Reports temporäre private Forks genutzt, davon 9.123 allein in diesem Jahr.</div>
+        <a href="https://blog.github.com/security/vulnerability-research/private-vulnerability-reporting-is-reshaping-open-source-security-on-github/" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    </details>
+
+    <h2>GitHub Copilot Changelog (26 Eintr&auml;ge)</h2>
+    <div class="changelog-digest"><ul><li><strong>Copilot-Modelle</strong>: Claude Opus 4.8 (fast) zum 30. November 2026 in allen Copilot-Erfahrungen abgekündigt; targeted organization model rules enden am 12. Januar 2027, JetBrains-Agenten nutzen zusätzlich Microsoft Foundry und Azure OpenAI.</li><li><strong>Sicherheit &amp; Auth</strong>: Billing-Kontakt-E-Mails verifiziert, Server-zu-Server-Auth GA, ab Januar 2027 nur ablaufende User Access Tokens für neue Apps, OAuth-Fragment-Redirects und pull_request_target in öffentlichen Repos blockiert.</li><li><strong>Billing- &amp; Usage-APIs</strong>: Copilot Usage Metrics liefern PR-Aktivität pro Nutzer, AI-Credit-Endpunkte Token-Zähler je Modell, Usage Reports eine user_id-Spalte, Billing-Usage-Reports nur noch 24 Monate; Enterprise-Limits ab 5. Januar 2027.</li><li><strong>IDE &amp; Plattform</strong>: VS Code v1.145–v1.148 mit Browser-Use und Inbox-Modus, JetBrains-Automation-Preview, 17 neue MCP-Connectors, Copilot code review scannt riskante Dependencies, Command Palette GA, SHA-256-Repositories und Code-Coverage-Ansicht in Preview.</li></ul></div>
+    <details class="collapsed-block"><summary>26 Einträge</summary>
+    <ul class="changelog-links">
+        <li><a href="https://blog.github.com/changelog/2026-12-04-billing-contact-emails-need-verification/" class="article-link" target="_blank">Billing contact email verification is now available</a> <span class="changelog-date">04.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-04-codeql-2-27-5-6-improves-precision-and-updates-bundled-jdk/" class="article-link" target="_blank">CodeQL 2.27.5/6 improves precision and updates bundled JDK</a> <span class="changelog-date">04.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-04-copilot-usage-metrics-api-adds-pull-request-activity-to-user-reports/" class="article-link" target="_blank">Copilot usage metrics API adds user pull request activity</a> <span class="changelog-date">04.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-04-github-copilot-in-visual-studio-code-november-2026-releases/" class="article-link" target="_blank">GitHub Copilot in VS Code, November 2026 releases</a> <span class="changelog-date">04.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-03-github-copilot-server-to-server-authentication-is-now-generally-available/" class="article-link" target="_blank">GitHub Copilot server-to-server authentication is now generally available</a> <span class="changelog-date">04.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-04-require-expiring-user-tokens-for-new-github-apps-and-oauth-apps-ga-ga/" class="article-link" target="_blank">New GitHub Apps and OAuth apps require expiring user tokens</a> <span class="changelog-date">04.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-03-pull-request-overview-page-improvements-nov-16-30-public-preview/" class="article-link" target="_blank">Pull request Overview updates for comments and reviews</a> <span class="changelog-date">04.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-04-repository-code-coverage-view-is-now-in-public-preview/" class="article-link" target="_blank">Repository code coverage view is now in public preview</a> <span class="changelog-date">04.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-03-connect-azure-devops-trello-cypress-and-more-to-copilot/" class="article-link" target="_blank">Connect Azure DevOps, Trello, Cypress, and more to Copilot</a> <span class="changelog-date">03.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-03-copilot-code-review-dependency-scans/" class="article-link" target="_blank">Copilot code review: Dependency vulnerability and license compliance scans</a> <span class="changelog-date">03.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-03-focused-issue-timeline-in-public-preview/" class="article-link" target="_blank">Focused issue timeline in public preview</a> <span class="changelog-date">03.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-03-sha-256-git-repositories-are-now-in-public-preview/" class="article-link" target="_blank">SHA-256 Git repositories are now in public preview</a> <span class="changelog-date">03.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-02-billing-usage-report-api-limited-to-the-past-24-months/" class="article-link" target="_blank">Billing usage report API limited to the past 24 months</a> <span class="changelog-date">02.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-02-per-model-token-breakdown-in-the-ai-usage-rest-api/" class="article-link" target="_blank">Per-model token breakdown in the AI usage REST API</a> <span class="changelog-date">02.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-02-usage-reports-now-include-a-user-id-column/" class="article-link" target="_blank">Usage reports now include a user ID column</a> <span class="changelog-date">02.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-02-github-actions-will-block-pull-request-target-by-default-in-affected-public-repo/" class="article-link" target="_blank">pull_request_target enforcement begins December 2</a> <span class="changelog-date">02.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-01-deprecation-of-org-model-targeting-rules-preview/" class="article-link" target="_blank">Targeted organization model rules are closing down</a> <span class="changelog-date">01.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-01-a-rebuilt-command-palette-is-now-generally-available/" class="article-link" target="_blank">The GitHub command palette, rebuilt</a> <span class="changelog-date">01.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-01-upcoming-github-platform-updates-to-protect-the-customer-experience/" class="article-link" target="_blank">Upcoming GitHub platform limits protect the customer experience</a> <span class="changelog-date">01.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-11-30-automation-and-more-in-github-copilot-for-jetbrains/" class="article-link" target="_blank">Automation and more in GitHub Copilot for JetBrains</a> <span class="changelog-date">30.11.2026</span></li>
+        <li><a href="https://github.blog/changelog/2026-11-30-automation-and-more-in-github-copilot-for-jetbrains" class="article-link" target="_blank">Automation and more in GitHub Copilot for JetBrains</a> <span class="changelog-date">30.11.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-11-30-claude-opus-4-8-fast-deprecated-on-november-30-2026/" class="article-link" target="_blank">Claude Opus 4.8 (fast) deprecated on November 30, 2026</a> <span class="changelog-date">30.11.2026</span></li>
+        <li><a href="https://github.blog/changelog/2026-11-30-claude-opus-4-8-fast-deprecated-on-november-30-2026" class="article-link" target="_blank">Claude Opus 4.8 (fast) deprecated on November 30, 2026</a> <span class="changelog-date">30.11.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-11-30-deprecating-redirect-uri-fragments-for-oauth-and-github-apps/" class="article-link" target="_blank">Deprecating redirect URI fragments for OAuth and GitHub Apps</a> <span class="changelog-date">30.11.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-11-30-github-code-quality-enablement-and-disablement-fixes/" class="article-link" target="_blank">GitHub Code Quality enablement and disablement fixes</a> <span class="changelog-date">30.11.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-11-30-npm-batch-approval-releases-for-staged-packages/" class="article-link" target="_blank">npm batch approval releases for staged packages</a> <span class="changelog-date">30.11.2026</span></li>
+    </ul>
+    </details>
+
+    <h2>Microsoft .NET Blog (1 Artikel)</h2>
+    <div class="section-summary"><ul><li><strong>Microsoft-Decision-1.1</strong>: Entscheidungsagent in .NET 10 nutzt Decision-1.1 in Microsoft Foundry (GA) mit Bildeingabe statt Chat-Modell.</li><li><strong>Microsoft Agent Framework</strong>: AIAgent-Implementierung ruft pro Anfrage genau eine Choice-Frage am nativen Endpoint /providers/microsoft/v1/systemone auf.</li><li><strong>Enger Input-Contract</strong>: Genau eine Textnachricht, UTF-8 max. 64 KiB, keine History oder System-Instructions; Ergebnis als typisiertes RoutingDecision-Record.</li><li><strong>Hosting und RBAC</strong>: Lokal AzureCliCredential, in Foundry ManagedIdentityCredential; azd-Deploy mit dotnet_10 Runtime, separate RBAC-Rolle noetig.</li></ul></div>
+    <details class="collapsed-block"><summary>1 Artikel</summary>
+    <div class="article">
+        <div class="article-title">Build a .NET decision agent with Microsoft Agent Framework and Foundry</div>
+        <div class="article-date">01.12.2026</div>
+        <div class="article-summary">Der Artikel zeigt, wie sich mit Microsoft Agent Framework (Microsoft.Agents.AI.Foundry.Hosting 1.28.0-preview.261106.1) und dem Community-Paket ElBruno.AI.Decisions.Foundry 0.8.0 ein reiner Entscheidungsagent in .NET 10 bauen laesst, der auf Microsoft-Decision-1.1 (GA in Microsoft Foundry, neu mit Bildeingabe) statt auf ein Chat-Modell setzt: Der Agent implementiert AIAgent direkt und ruft pro Anfrage genau eine Choice-Frage an den nativen Endpoint /providers/microsoft/v1/systemone, nicht an /api/projects/&lt;project&gt;. Der Input-Contract ist bewusst eng: exakt eine nicht-leere Textnachricht, UTF-8-maximal 64 KiB, keine History und keine System-Instructions; das Ergebnis wird als typsicheres C#-Record RoutingDecision mit Team, Confidence und vollstaendiger Probability-Verteilung serialisiert, wobei Answer ein deterministischer Template-String ist, keine Modell-Erklaerung. Telemetrie, Usage-Felder und Fehlerpfade (Netzwerk, Auth, Cancellation, Invalid Responses) werden explizit behandelt; fuer providerneutrale Entscheidungsabstraktionen in Microsoft.Extensions.AI verweist der Autor auf die offenen Vorschlaege dotnet/extensions#7795 und #7796 ohne Release-Zusage. Das Hosting laeuft lokal mit AzureCliCredential und in Foundry per ManagedIdentityCredential; Deploy laeuft ueber azd mit bundled code deployment, dotnet_10 Runtime und Responses-Protokoll 2.0.0, wobei die Runtime-Identitaet separat RBAC-Zugriff auf die Decision-Ressource benoetigt.</div>
+        <a href="https://devblogs.microsoft.com/dotnet/build-a-decisionpowered-dotnet-agent-with-microsoft-agent-framework-and-microsoft-foundry/" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    </details>
+
+    <h2>Simon Willison (6 Artikel)</h2>
+    <div class="section-summary"><ul><li><strong>atproto Spaces</strong>: Öffentliche Beta einer Protokollerweiterung für zugriffsbeschränkte Datenräume; über 1.300 PDS-Hosts aktivierten die Unterstützung binnen 24 Stunden.</li><li><strong>Grok Build</strong>: Cursor und die Coding-Produkte von SpaceXSI laufen unter der neuen Marke zusammen, mit neu geschriebenem Agents Window und Multi-Agent-Betrieb.</li><li><strong>Datasette</strong>: 1.0a46 importiert beliebig grosse CSV/TSV-Dateien stueckweise; Datasette-Charts 0.4a0 führt ein Plugin-Interface für eigene Diagrammtypen ein.</li><li><strong>Codegetriebene Bilder</strong>: Gemini 4 Neon, Claude Opus 5.5 und GPT-6 Astra erzeugen Grafiken als editierbaren Code statt als Bitmap, was Bildmodelle für viele Zwecke ablöst.</li></ul></div>
+    <details class="collapsed-block"><summary>6 Artikel</summary>
+    <div class="article">
+        <div class="article-title">AT Protocol: The Spaces Public Beta is Now Live</div>
+        <div class="article-date">01.12.2026</div>
+        <div class="article-summary">atproto spaces ist als öffentliche Beta live: eine Protokollerweiterung, die Daten nicht mehr nur öffentlich, sondern innerhalb eines definierten sozialen Kontexts mit begrenztem Zugriff teilbar macht, vom persönlichen Journal bis zu Communities mit Millionen Teilnehmern. Ein Space fungiert als verkleinerte Ausgabe des globalen atproto-Netzwerks, sodass Daten weiterhin im PDS des Einzelnen liegen, über Lexicons definiert und app-übergreifend remixbar sind; wer Zugriff auf einen Space erhält, kann sämtliche darin enthaltenen Daten lesen. Innerhalb von 24 Stunden nach Release aktivierten über 1.300 PDS-Hosts die Spaces-Unterstützung, darunter Bluesky, Self Hosted Social, Eurosky, Blacksky und Northsky. Verfügbar sind eine aktualisierte Referenz-PDS mit integriertem Spaces-Support, SDKs in TypeScript (@atproto/lex) und Go (indigo) sowie eine Jetstream-Spaces-Utility, Guides und Tutorials; die Alpha war im August gestartet, die Beta weicht deutlich davon ab. Die Ecosystem-Spezifikation Atmosphere Groups überträgt das Prinzip auf offene, gruppenübergreifende Gruppen, die portabel über Apps hinweg erscheinen, erstmals umgesetzt im Foto-Dienst Grain.</div>
+        <a href="https://atproto.com/blog/the-spaces-public-beta-is-now-live" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    <div class="article">
+        <div class="article-title">Cursor is now Grok Build</div>
+        <div class="article-date">01.12.2026</div>
+        <div class="article-summary">Cursor und die Coding-Produkte von SpaceXSI laufen ab sofort unter der Marke Grok Build; die Übernahme von Cursor durch SpaceX war bereits im August abgeschlossen. Cursor wird zur Grok-Build-Desktop-App, das bisherige Grok Build TUI wird zum Terminal-Begleiter und läuft jetzt auf einer verbesserten Version von Cursors Agent-Harness, inklusive Third-Party-Modellen von Anthropic, Google und offenen Anbietern. Das Agents Window wurde komplett neu geschrieben, schwere Arbeit in separate Worker-Threads verlagert und von den VS-Code-Interna der IDE entkoppelt; laut Anbieter lädt es schneller, braucht weniger Speicher und reagiert dreimal schneller, ausgelegt auf Dutzende bis Hunderte parallel arbeitende Agents. Neu sind unter anderem für Multiplayer umgebaute Projects, gehostete Apps mit teilbarer URL, ein Agents SDK, Computer Use lokal und in Cloud-VMs, per SSH erreichbare Agents sowie im TUI Code Mode, dynamisches Memory und Agent-zu-Agent-Messaging; der Rewrite selbst entstand in einem gemeinsamen Grok-Build-Projekt in Wochen statt der geplanten Monate. Ab dem 7. Dezember ersetzt @Build den bisherigen @Cursor-Tag in Slack, GitHub, Linear und Jira, CLI- und API-Automationen mit dem Aufruf agent laufen unverändert weiter, und für 2027 kündigt SpaceXSI zusätzliche 10 GW Compute-Kapazität sowie den ersten Starmind-Satelliten an.</div>
+        <a href="https://grok.com/news/cursor-is-now-grok-build" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    <div class="article">
+        <div class="article-title">Datasette 1.0a46</div>
+        <div class="article-date">01.12.2026</div>
+        <div class="article-summary">Datasette 1.0a46 (1. Dezember 2026) importiert CSV- und TSV-Dateien beliebiger Groesse: Dateien ueber 1 MB werden nicht mehr in die Textarea oder in den Speicher geladen, sondern stueckweise gelesen und zeilenweise in Batches eingefuegt, mit Fortschrittsbalken und Abbruch-Button, Vorschau der ersten 100 Zeilen und Spaltentyp-Erkennung aus den ersten 1.000 Zeilen; JSON-Dateien bleiben auf 50 MB begrenzt. Bei nicht importierbaren Zeilen fragt der Dialog nach Ueberspringen, Ueberspringen aller aehnlichen Zeilen oder Abbruch, ein unvollstaendiger Import kann die angelegte Tabelle bei vorhandener drop-table-Berechtigung wieder verwerfen, und 64-Bit-IDs sowie fuehrende Nullen wie 01234 bleiben unveraendert erhalten. Die Row-Page ersetzt die &quot;Referenced by&quot;-Liste durch einen &quot;Related rows&quot;-Abschnitt mit bis zu 20 Pillen pro referenzierender Tabelle, und Tabellen mit zwei Fremdschluesseln plus mindestens vier eigenen Spalten gelten nicht mehr als Junction-Tabelle. Als Breaking Changes wendet die create-table-API nun max_insert_rows an (Standard 100, darueber 400 statt Anlage) und enthalten die pks in update-row-/delete-row-Events die Werte wie SQLite sie speichert ([1] statt [&quot;1&quot;]). Neu sind ein kompaktes columns/rows-Format fuer insert und upsert, das statt max_insert_rows durch max_post_body_bytes begrenzt wird, automatische Indizes idx_&lt;table&gt;_&lt;column&gt; auf neuen Fremdschluesselspalten sowie Drag-Handles zum Umsortieren von Spalten in den create-/alter-table-Dialogen. Behoben wurden unter anderem die verzoegerte Anzeige neu erzeugter Tabellen auf der Datenbankseite, ein Katalog-Refresh, der bei 10.000 Tabellen rund zwei Minuten pro Durchlauf brauchte, und das Verwerfen von Zeilen mit NULL in der Verknuepfungsspalte bei negativen ?_m2m-Filtern.</div>
+        <a href="https://docs.datasette.io/en/latest/changelog.html#a46-2026-12-01" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    <div class="article">
+        <div class="article-title">iNaturalist</div>
+        <div class="article-date">01.12.2026</div>
+        <div class="article-summary">Die verlinkte Seite ist die Startseite von iNaturalist und liefert ohne Anmeldung keine Inhalte: Nicht eingeloggte Besucher sehen lediglich den Hinweis &quot;You need to sign in or sign up before continuing&quot;, ein Login-Formular mit E-Mail/Passwort, Passwort-Reset sowie Single-Sign-on über Apple und Google. Einziger sichtbarer Inhalt ist eine Beispielbeobachtung — eine Goldenrod Crab Spider, erfasst von Nutzer Lukas Kramosch in Québec, Kanada (Observation-ID 293778918). Die Navigation verweist auf Observations, Taxa, Guides, Places, Projects, Journal Posts, Site Stats und ein eigenes Discourse-Forum unter forum.inaturalist.org; die Dokumentation liegt unter help.inaturalist.org. Technisch ist die Seite eine klassische Rails-Anwendung mit gebündelten Assets (application_bundle, bootstrap_bundle) und jQuery/Bootstrap-Stack.</div>
+        <a href="https://www.inaturalist.org/home" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    <div class="article">
+        <div class="article-title">tutorial for plugin authors</div>
+        <div class="article-date">29.11.2026</div>
+        <div class="article-summary">Datasette-Charts führt mit Version 0.4a0, der ersten mit SOURCE_CTE und ctx.helpers, ein Plugin-Interface für eigene Diagrammtypen ein, das aus zwei Hälften besteht: einer Python-Klasse ChartType, die aus dem Profil einer Tabelle oder Abfrage per propose() Kandidaten mit Score zwischen 0 und 1 vorschlägt und per compile() in SQL übersetzt, sowie einem JavaScript-Modul, das render(el, ctx) exportiert und die Zeilen mit den gebündelten Observable Plot und D3 zeichnet. Ein Tutorial baut das Plugin datasette-lollipop von Grund auf, vom Cookiecutter-Template über SQL-Regeln (Quoting von Identifiern, Limit als benannter Parameter chart_limit, CTE-Präfix _chart_) bis zu Tests gegen die HTTP-Endpunkte data.json und suggest.json. Die SQL-Ausgabe ist auf max_rows begrenzt, standardmäßig 500 Zeilen, mit einem harten Deckel von 5000 über die Einstellung hard_max_rows; das Profil wird bei großen Quellen aus einer Stichprobe von 10.000 Zeilen erzeugt. Vorschläge werden typübergreifend gerankt, die besten acht angezeigt, Kandidaten unter 0,3 verworfen und nach Chart-Typ, Spaltenüberschneidung und Neuheit der Spalten angepasst. Annotationen (line, range, point, text) sind Teil der Spec, werden serverseitig validiert und im Renderer über annotate() mit automatischem Layout für Labels platziert. Das Interface gilt als noch nicht stabil; nur die dokumentierten Klassen und Helfer sind öffentlich, der Rest von datasette_charts kann sich jederzeit ändern.</div>
+        <a href="https://charts.datasette.io/docs/plugins/" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    <div class="article">
+        <div class="article-title">Code-driven AI illustrations are more useful than images from dedicated image models</div>
+        <div class="article-date">28.11.2026</div>
+        <div class="article-summary">LLMs der zweiten Hälfte 2026 wie Gemini 4 Neon, Claude Opus 5.5 und GPT-6 Astra erzeugen brauchbare bis ästhetisch überzeugende Grafiken direkt über Code — SVG, HTML/CSS, Canvas, Blender-Skripte, WebGPU-Shader oder PDF — und halten sie damit vollständig editierbar, etwa in Inkscape, Adobe Illustrator oder Boxy SVG; codebasierte 3D-Modelle, Texturen und Sprites befeuern damit auch den Boom der Vibe-Game-Development. Bitmap-basierte Modelle wie Stable Diffusion, DALL-E und Midjourney sowie die in den vergangenen rund 15 Monaten aufgekommenen LLM-Varianten Nano Banana und ChatGPT Images liefern dagegen flache Ergebnisse mit Glitches, uneinheitlicher Typografie und ohne Layer-Kontrolle, auch wenn Ideogram 4.0 inzwischen Bounding-Box-Layout-Steuerung per JSON-Prompting bietet. Willison zeigt den Ansatz an einem 1970er-Poster für das Kakapo-Recovery-Projekt, das Gemini 4 Neon in AI Studio über mehrere Iterationen erzeugte; die per Google-Suche beschafften Fakten waren korrekt, Iteration blieb nötig, weil AI Studio SVGs nicht rendert. Für fotorealistische Ausgaben behalten Bildmodelle ihren Platz, für Diagramme, Poster, UI-Komponenten und Spiel-Assets sieht Willison codegetriebene Bilder im Vorteil. Anthropics fehlendes Bildmodell erwies sich als irrelevant — Claude liefert codegetriebene Präsentationen und Webdesigns, Claude Design bietet eine komplette Design-System-Plattform — eine Variante der Bitter Lesson, weil allgemein leistungsfähigere Text-LLMs spezialisierte Bildmodelle überflüssig machten.</div>
+        <a href="https://simonwillison.net/2026/Nov/28/code-driven-ai-illustrations/" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    </details>
+
+    <h2>Warp AI Terminal Blog (3 Artikel)</h2>
+    <div class="section-summary"><ul><li><strong>Factory Blueprints</strong>: Warp Factories erhalten deklaratives YAML-Format mit Stages, Transitions und menschlichen Gates; Worker legen Agent, Modell und Tools fest.</li><li><strong>Selbstverbessernde Factories</strong>: Zach Lloyd erwartet bis 2027 Agenten mit automatischen Retros, risikogestuften Code-Reviews und Cloud-Sandboxes ohne langlebige Secrets.</li><li><strong>merge-risk-Skill</strong>: Warp bewertet Agenten-PRs über fünf Risikofaktoren; Impact und Verification dominieren das Urteil low, medium oder high.</li><li><strong>show-me-Skill</strong>: Dex Horthys Skill zwingt Agenten zu Call-Trees, Pseudocode oder Mermaid-Diagrammen als kompakte visuelle Diff-Erklärung.</li></ul></div>
+    <details class="collapsed-block"><summary>3 Artikel</summary>
+    <div class="article">
+        <div class="article-title">5 min Factory Blueprints: A new format for defining software factories as code</div>
+        <div class="article-date">02.12.2026</div>
+        <div class="article-summary">Warp führt Factory Blueprints ein, ein Format, mit dem sich der Arbeitsfluss durch eine Software-Factory deklarativ in der YAML-Konfiguration der Factory beschreiben lässt. Ein Blueprint besteht aus drei Primitiven: Stages als Arbeitsschritte eines Agenten an einer Station, Transitions als semantische Regeln für den Übergang zwischen Stages und Gates als explizite menschliche Freigabepunkte; jeder Stage wird ein Worker zugewiesen, der Agent, Modell, Harness, Tools und Umgebung festlegt. Anders als mechanistische Workflow-Automatisierung sind die Regeln semantisch, sodass Agenten selbst über den passenden Pfad entscheiden können – etwa Design-Phase mit Figma-Mock bei großen Projekten, Spec-Review durch das Infrastruktur-Team bei Schema-Änderungen oder direkter Sprung von Triage zu Implementierung bei klar umrissenen Bugs. Der Arbeitsfluss ist bewusst von Ausführungsort und Modell entkoppelt: Ein Foreman-Agent leitet Arbeit unabhängig vom Eingangskanal (Slack, Jira, MCP, Automatisierung) durch den Blueprint, mehrere Stages können im selben Kontextfenster oder auf verschiedenen Workern laufen. Da Blueprints Code sind, lassen sie sich versionieren, reviewen und organisationsweit als Template teilen, sodass Platform-Engineering-Teams Standardpraktiken vorgeben und einzelne Teams sie anpassen; die Struktur macht Engpässe sichtbar und Factory-Flows messbar und testbar. Factory Blueprints ist ab sofort in Warp Factories verfügbar.</div>
+        <a href="https://www.warp.dev/blog/factory-blueprints-a-new-format-for-defining-software-factories-as-code" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    <div class="article">
+        <div class="article-title">The next hard problems in software engineering</div>
+        <div class="article-date">02.12.2026</div>
+        <div class="article-summary">Warp-Gründer Zach Lloyd erwartet, dass Software-Factories bis Ende 2027 sich selbst verbessern: Agenten identifizieren Fehlermuster, führen automatisch Retros durch und benchmarken neue Modelle, um Request-Routing und Harnesses anzupassen. Größter Blocker bleibt das Vertrauen in Agenten-Arbeit, weshalb risikogestufte Code-Reviews kommen sollen — risikoarme Änderungen werden ohne menschliche Prüfung gemergt, sensible Bereiche bleiben review-pflichtig, wobei agentengenerierte Videos und Screenshots (Computer-Use-Artefakte im PR) sowie maßgeschneiderte Test-Harnesses für Stress- und Fehlermodustests als Nachweis dienen. Long-Horizon-Aufgaben werden auf Projektebene gesteuert, ein Orchestrator zerlegt sie in parallele Subtasks, menschliche Gates und Checkpoints sichern die Abnahme. Als Erfolgsmetrik soll „PRs shipped&quot; durch Messung des Geschäftswerts abgelöst werden, gestützt auf vollständige Aufzeichnung aller Agent-Konversationen, Factory-as-Code, DORA-Kennzahlen, Kosten und Defektrate. Sicherheit verlangt Agenten in Cloud-Sandboxes ohne langlebige Secrets und ohne Exfiltration ins offene Internet, mit lückenlosem Audit und klarer Attribution menschlicher versus agentischer Aktionen, ergänzt durch Agenten für kontinuierliches Security-Review, Blue-Teaming und CVE-Tracking. Coding-Agenten wandern vom persönlichen Dev-Setup zur team-eigenen Infrastruktur über CI/CD, und zwischen deterministischen Guardrails und freier Orchestrierung etabliert sich ein Mittelweg über schema-basierte Workflows, die Guardrails und Gates beschreiben, ohne die Modellintelligenz einzuschränken.</div>
+        <a href="https://www.warp.dev/blog/next-hard-problems-software-engineering" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    <div class="article">
+        <div class="article-title">Agent risk assessment: The cure to your code review problem</div>
+        <div class="article-date">29.11.2026</div>
+        <div class="article-summary">Wer Agenten-PRs nicht mehr Zeile für Zeile prüfen will, braucht eine kompakte visuelle Erklärung des Diffs plus eine Bewertung der Merge-Folgen. Für Ersteres empfiehlt Warp Dex Horthys show-me-Skill, der Agenten zu Call-Trees, Pseudocode oder Mermaid-Diagrammen in ASCII-Optik zwingt: bei UI-Änderungen Komponentengrenzen und relevanter State, bei Backend-Änderungen der Pfad vom Request zu seinen Seiteneffekten, bei Refactorings der Dateibaum. Darauf aufbauend destilliert Warp aus Matt Pococks PR-Skill und Addy Osmanis Beschreibung der Claude-Code-Review-Praxis fünf Risikofaktoren in einem merge-risk-Skill: Alignment (deckt sich der Code mit PR-Beschreibung und Issue, oder wurden Nebenschauplätze mitgenommen?), Impact (Blast Radius; Auth, Permissions und Datenbankschemas verdienen auch bei kleinem Diff Aufmerksamkeit), Verification (Unit-, E2E-Tests, Computer Use, Vorher-Nachher-Screenshots, Performance-Messungen), Rollback-Kosten (Zwei-Wege-Tür per Revert oder Feature-Flag vs. destruktive Schemaänderung) und Error Detection (Monitoring statt stilles Verschlucken bis zur Nutzerbeschwerde). Impact und Verification werden am stärksten gewichtet und ergeben ein Gesamturteil low, medium oder high; ausführen kann das der Implementierungsagent selbst oder ein Review-Subagent in einem frischen Kontextfenster, ausgegeben als PR-Kommentar oder Beschreibungsfelder. Über einen /create-pr-Skill lässt sich merge-risk vor dem Review ansetzen, um Drive-by-Fixes zu entfernen, fehlende Verifikation zu ergänzen, Monitore für still fehlschlagende Pfade zu setzen und große Änderungen in gestackte PRs zu zerlegen. Warp behält weiterhin den finalen Merge jedes Agenten-PR, experimentiert mit GitHub-Labels für das Risiko-Rating und verlagert die Bewertung nach vorn in Grilling- und Spec-Sessions (Warp Learn, Unit 2, Lektion 3).</div>
+        <a href="https://www.warp.dev/blog/agent-risk-assessment-code-review" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    </details>
+
+    <h2>Windsurf Announcements (2 Artikel)</h2>
+    <div class="section-summary"><ul><li><strong>Post-Quanten-Migration</strong>: NSA drängt Betreiber von National-Security-Systemen, sofort auf CNSA 2.0 mit ML-KEM und ML-DSA zu migrieren, da Diffie-Hellman, ECDH, DSA und P-256/Ed25519 angreifbar gelten.</li><li><strong>Cognition TLS-Umstellung</strong>: Cognition rollt TLS 1.3 mit hybridem Key Exchange aus, entfernt TLS 1.2, wechselt auf P-384-Zertifikate und RSA-4096-CAs und bietet ML-DSA im OIDC-SSO.</li><li><strong>Devin Cloud GPUs</strong>: Devin Cloud liefert pro Sitzung eine physische NVIDIA T4 per PCI-Passthrough mit VFIO und IOMMU; GPU-Sessions schlafen auf Platte und verlieren laufende Prozesse.</li><li><strong>GPU-Streaming</strong>: VNC wurde durch H.264 per WebCodecs über WebTransport/QUIC ersetzt, mit NvFBC und NVENC auf der Karte; Latenz und CPU-Last sinken deutlich, der erste Frame braucht rund 0,7 Sekunden.</li></ul></div>
+    <details class="collapsed-block"><summary>2 Artikel</summary>
+    <div class="article">
+        <div class="article-title">How Cognition is preparing for the cryptographic future</div>
+        <div class="article-date">03.12.2026</div>
+        <div class="article-summary">Die NSA rät Betreibern von National-Security-Systemen, ihre Migration zu Post-Quanten-Kryptografie sofort zu beschleunigen, nachdem mehrere Frontier-KI-Firmen Schwachstellen offengelegt haben; betroffen sind laut NSA vor allem klassisches Diffie-Hellman, ECDH und DSA sowie 256-Bit-ECC (P-256, Ed25519), während AES-256, RSA ab 3072 Bit und ECC P-384 weiter sicher bleiben und die NSA als Ziel mindestens CNSA 1.0, besser CNSA 2.0 mit ML-KEM und ML-DSA nennt. Weil die neuen Verfahren zehn- bis zwanzigfach größere Schlüssel und Signaturen benötigen und sich TLS, Web-Zertifikate, Cookies und VPN-Handshakes nur über das gesamte Ökosystem hinweg migrieren lassen, rollt Cognition TLS 1.3 mit hybridem Key Exchange auf allen öffentlichen Endpunkten inklusive app.devin.ai aus, entfernt TLS 1.2 in den kommenden Tagen, wechselt auf P-384-Zertifikate und RSA-4096-CAs und implementiert ML-DSA als Signaturoption im OIDC-Single-Sign-on. Enterprise-Kunden empfiehlt Cognition, hybriden Key Exchange zu aktivieren, die IKE-Gruppen 19 und 22–24 zu deaktivieren, von SAML auf OIDC zu wechseln und den neuen Threat-Eintrag im Devin-Security-Produkt zu nutzen, der Bibliotheks- und Algorithmusreferenzen automatisiert in Code und Infrastructure-as-Code findet. Alex Stamos datiert den Beitrag auf den 3. Dezember 2026, erwartet sechs anstrengende Monate mit möglichen kurzen Service-Unterbrechungen und verweist Privatpersonen auf Passwortmanager und Passkeys, da sich deren Bedrohungsprofil nicht verändert habe.</div>
+        <a href="https://codeium.com/blog/preparing-for-the-cryptographic-future" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    <div class="article">
+        <div class="article-title">Devin Gets a GPU</div>
+        <div class="article-date">02.12.2026</div>
+        <div class="article-summary">Devin Cloud unterstützt jetzt GPUs: Jede GPU-VM erhält eine vollständige physische NVIDIA T4 per PCI-Passthrough statt einer emulierten oder geteilten Karte, wobei VFIO und das IOMMU des Hosts MMIO-Zugriffe des Gasts direkt auf die Karte leiten und DMA-Zugriffe auf die Speicherseiten der VM begrenzen; die CPU-Zuweisung beansprucht die Karte zuerst und bevorzugt Kerne auf deren NUMA-Knoten, um den Interconnect zwischen zwei Sockets zu vermeiden. Weil die Karte direkt auf Gast-Speicher zugreift, schlafen GPU-Sessions auf Platte — Dateien, Dependencies und Codeänderungen bleiben erhalten, laufende Prozesse nicht. Da jede T4 nach Sitzungsende in einen gemeinsamen Pool zurückgeht, arbeitet das Team mit einer Zero-Trust-Policy: Karten werden beim Claim markiert, nach dem Herunterfahren zurückgesetzt und an eine netzisolierte Verifikations-VM übergeben, die Health- und ECC-Status prüft, per PTX-Kernel den Shared Memory der SMs nullt sowie die 16 GB VRAM in der vorgefundenen ECC-Auslegung überschreibt und wortweise zurückliest; bei Fehlschlag oder ausstehender Page Retirement wird die Karte gesperrt. VNC wurde durch einen H.264-Stream ersetzt, der im Browser per WebCodecs an den Hardware-Decoder geht, mit einem an Moonlight angelehnten Puffer von 15 bis 250 ms und einer Transportschicht auf WebTransport/QUIC statt WebSocket/TCP, damit ein verlorenes Paket nicht alle Folge frames blockiert; Frames älter als 400 ms werden verworfen. Capture und Encoding bleiben auf der Karte: NvFBC und NVENC ersetzen den vorherigen Copy-and-CPU-Compress-Pfad, der unter GPU-Last rund 24 ms pro Frame kostete und den Stream auf etwa 41 fps begrenzte — nun fallen 8,7 ms GPU-Zeit und 1,7 ms CPU-Zeit an, und nur 24 KB statt 12,6 MB pro Frame überqueren die PCIe-Grenze (Faktor 520). Im Minecraft-Test lagen beide Pfade nahe 60 fps, die schlechtesten 1 % der Frame-Abstände sanken von etwa 34 auf 21 ms, die Stream-CPU-Last von über einem Kern auf wenige Prozent eines Kerns; als Preis steigt die Zeit bis zum ersten Frame von 0,1 auf etwa 0,7 Sekunden. Für unabhängige Spieleentwickler gibt es ein Credits-Programm über mehr als 9.000 US-Dollar, bis zu 65.000 US-Dollar bei schnell wachsendem Spiel.</div>
+        <a href="https://codeium.com/blog/devin-gets-a-gpu" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    </details>
+
+    <a href="index.html" class="back-link">&larr; Zur&uuml;ck zur &Uuml;bersicht</a>
+
+</body>
+</html>
