@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>News Übersicht - Letzte 7 Tage</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        h1 {
+            color: #333;
+        }
+        h2 {
+            color: #555;
+            border-bottom: 2px solid #ddd;
+            padding-bottom: 10px;
+            margin-top: 30px;
+        }
+        .article {
+            margin-bottom: 25px;
+            padding: 15px;
+            background-color: #f9f9f9;
+            border-radius: 5px;
+        }
+        .article-title {
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        .article-date {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+        .article-summary {
+            margin-bottom: 10px;
+        }
+        .article-link {
+            color: #0066cc;
+            text-decoration: none;
+        }
+        .article-link:hover {
+            text-decoration: underline;
+        }
+        /* R00011: Section-Summary-Block, leicht abgesetzt von Einzel-Artikeln */
+        .section-summary {
+            margin: 10px 0 20px 0;
+            padding: 12px 16px;
+            background-color: #eef4fb;
+            border-left: 4px solid #0066cc;
+            color: #234;
+        }
+        /* R00012: Changelog-Digest-Block — visuell distinkt vom Section-Summary */
+        .changelog-digest {
+            margin: 10px 0 15px 0;
+            padding: 12px 16px;
+            background-color: #fff7e6;
+            border-left: 4px solid #d97706;
+            color: #3a2a00;
+        }
+        .changelog-links {
+            list-style: disc inside;
+            padding-left: 0;
+            margin: 0 0 25px 0;
+        }
+        .changelog-links li {
+            margin: 4px 0;
+        }
+        .changelog-date {
+            color: #666;
+            font-size: 0.9em;
+            margin-left: 6px;
+        }
+        /* R00013: Wochen-Tenor — visuell die staerkste der drei
+           Verdichtungsklassen (overall > section-summary > changelog-digest).
+           Linker Rand kraeftiger, Schrift groesser, klar abgesetzte
+           Hintergrundfarbe — vom Leser auf den ersten Blick als
+           Zusammenfassung der Wochenausgabe erkennbar. */
+        .overall-summary {
+            margin: 10px 0 25px 0;
+            padding: 18px 22px;
+            background-color: #f0fbf3;
+            border-left: 6px solid #15803d;
+            font-size: 1.1em;
+            color: #14271d;
+        }
+        /* R00015: Stichpunkte in den Verdichtungsbloecken und
+           zugeklappte Artikel-/Linkbloecke (natives <details>, kein JS). */
+        .overall-summary h3 {
+            font-size: 1em;
+            color: #15803d;
+            margin: 12px 0 4px 0;
+        }
+        .overall-summary h3:first-child {
+            margin-top: 0;
+        }
+        .overall-summary ul,
+        .section-summary ul,
+        .changelog-digest ul {
+            margin: 4px 0;
+            padding-left: 20px;
+        }
+        .overall-summary li,
+        .section-summary li,
+        .changelog-digest li {
+            margin: 3px 0;
+        }
+        .overall-summary p,
+        .section-summary p,
+        .changelog-digest p {
+            margin: 0;
+        }
+        /* R00017: Vergleich mit den Vorwochen — steht ueber dem
+           Wochen-Tenor, ruhiger als dieser, Belege dezent. */
+        .trend-comparison {
+            margin: 10px 0 15px 0;
+            padding: 14px 22px;
+            background-color: #f5f3ff;
+            border-left: 6px solid #6d28d9;
+            color: #1e1536;
+        }
+        .trend-comparison h3 {
+            font-size: 1.1em;
+            color: #6d28d9;
+            margin: 0 0 6px 0;
+        }
+        .trend-comparison h4 {
+            font-size: 1em;
+            margin: 10px 0 4px 0;
+        }
+        .trend-comparison ul {
+            margin: 4px 0;
+            padding-left: 20px;
+        }
+        .trend-comparison li {
+            margin: 3px 0;
+        }
+        .trend-comparison p {
+            margin: 0;
+        }
+        .trend-evidence {
+            color: #666;
+            font-size: 0.9em;
+        }
+        .collapsed-block {
+            margin: 0 0 25px 0;
+        }
+        .collapsed-block > summary {
+            cursor: pointer;
+            color: #0066cc;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        /* R00014: Video-Kacheln — Nebenspur, deutlich schmaler als die
+           Artikel-Spalte, mehrere Kacheln pro Zeile. */
+        .video-tiles-heading {
+            font-size: 1.1em;
+            color: #555;
+            margin-top: 30px;
+        }
+        .video-tiles {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 16px;
+            margin-bottom: 30px;
+        }
+        .video-tile {
+            display: block;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            overflow: hidden;
+            padding-bottom: 10px;
+            text-decoration: none;
+            color: inherit;
+            background: #fff;
+        }
+        .video-tile:hover {
+            border-color: #0066cc;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+        }
+        .video-thumb {
+            width: 100%;
+            display: block;
+            aspect-ratio: 16 / 9;
+            object-fit: cover;
+            background: #eee;
+        }
+        .video-title {
+            font-weight: bold;
+            font-size: 0.95em;
+            margin: 10px 10px 4px 10px;
+        }
+        .video-meta {
+            font-size: 0.8em;
+            color: #888;
+            margin: 0 10px 6px 10px;
+        }
+        .video-summary {
+            font-size: 0.85em;
+            color: #444;
+            margin: 0 10px;
+            line-height: 1.4;
+        }
+
+        /* R00011: Rueckspruglink zur index.html (oben und unten) */
+        .back-link {
+            display: inline-block;
+            margin: 10px 0 20px 0;
+            color: #0066cc;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <h1>News Übersicht der letzten 7 Tage</h1>
+    <a href="index.html" class="back-link">&larr; Zur&uuml;ck zur &Uuml;bersicht</a>
+    <div class="trend-comparison"><h3>Gegenüber den Vorwochen</h3><h4>Neu</h4><ul><li><strong>GPT-6.3 Astra</strong>: Neues Modell von OpenAI, ab 11. Dezember 2026 allgemein verfügbar für Pro+, Max, Business und Enterprise; Bildgenerierung mit GPT Image 2.5 Flare.</li><li><strong>Cohere Transcribe 2</strong>: Open-Weight-ASR-Modelle Transcribe 2 (2B) und Transcribe 2 Nano (450M) unter Apache 2.0, mit 4,39 Prozent WER im englischen Leaderboard.</li><li><strong>Nx-Console-Supply-Chain</strong>: Bösartige Version 18.95.0 der VS-Code-Erweiterung kompromittiert einen GitHub-Mitarbeiter, rund 4.300 interne Repositories werden kopiert.</li></ul><h4>Verstärkt</h4><ul><li><strong>Copilot Fusion</strong>: Allgemein verfügbar auf allen Copilot-Plänen; wählt pro Turn Workflow, Modell und Reasoning-Aufwand und führt den Coding-Agent-Index v2.1 an. <span class="trend-evidence">(21.11.)</span></li><li><strong>Krypto-Schwachstellen</strong>: Anthropic und OpenAI finden unabhängig Schwächen in internetweit genutzter Kryptographie; die NSA ruft zum Post-Quanten-Umstieg. <span class="trend-evidence">(05.12.)</span></li><li><strong>Software Factories</strong>: Warp veröffentlicht die Open Factory Spec als factory.yaml unter MIT-Lizenz; Factories definieren Agents, Workflows, Governance und Scoring. <span class="trend-evidence">(05.12., 28.11., 21.11.)</span></li></ul><h4>Abgeschwächt / verschwunden</h4><ul><li><strong>Muru</strong>: Keine Einträge in der aktuellen Woche; zuvor 15 Beiträge zu Framework-Details in einer Ausgabe. <span class="trend-evidence">(28.11.)</span></li><li><strong>Gemini 4 Neon</strong>: Nicht mehr erwähnt; zuvor in GitHub Copilot und Devin verfügbar. <span class="trend-evidence">(21.11.)</span></li><li><strong>Devin Bots</strong>: Keine Erwähnung mehr; zuvor als Produkt von Aufgaben zu Ergebnissen eingeführt. <span class="trend-evidence">(21.11.)</span></li></ul></div>
+    <div class="overall-summary"><h3>Neue Modelle</h3><ul><li><strong>GPT-6.3 Astra</strong>: Ab 11. Dezember 2026 allgemein verfuegbar fuer Pro+, Max, Business und Enterprise; Bildgenerierung mit GPT Image 2.5 Flare in Chat, CLI und Copilot App.</li><li><strong>Copilot Fusion</strong>: Allgemein verfuegbar auf allen Copilot-Plaenen; waehlt pro Turn Workflow, Modell und Reasoning-Aufwand und fuehrt den Coding-Agent-Index v2.1 an.</li><li><strong>Cohere Transcribe 2</strong>: Open-Weight-ASR-Modelle Transcribe 2 (2B) und Transcribe 2 Nano (450M) unter Apache 2.0, mit 4,39 Prozent WER im englischen Leaderboard.</li></ul><h3>Sicherheit</h3><ul><li><strong>Krypto-Schwachstellen</strong>: Anthropic und OpenAI finden unabhaengig Schwaechen in internetweit genutzter Kryptographie; die NSA ruft zum Post-Quanten-Umstieg, die eigene Migration wird auf die erste Haelfte 2027 vorgezogen.</li><li><strong>Nx-Console-Supply-Chain</strong>: Die bösartige Version 18.95.0 der VS-Code-Erweiterung kompromittiert einen GitHub-Mitarbeiter, rund 4.300 interne Repositories werden kopiert; Allowlists und Token-Rotation folgen.</li><li><strong>.NET-Servicing</strong>: 25 Advisories in .NET 11.0.1 und 10.0.16, ueberwiegend Denial-of-Service; .NET 8 und 9 erhalten seit 10. November 2026 keine Sicherheitsupdates mehr.</li><li><strong>Devin Red Teaming</strong>: Allgemein verfuegbar: Agenten testen Live-Systeme mit Frontier-Cyber-Modellen und erzeugen Fix-Pull-Requests; CISA und UK NCSC warnen vor agentischen Angriffsframeworks wie ARTEX.</li></ul><h3>Besondere Entwicklungen</h3><ul><li><strong>Software Factories</strong>: Warp veroeffentlicht die Open Factory Spec als factory.yaml unter MIT-Lizenz; Factories definieren Agents, Workflows, Governance und Scoring, das eigene Team automatisiert 20 bis 30 Prozent der PRs.</li><li><strong>Anthropic Risk Report</strong>: Fehlalignment-Risiko bleibt niedrig mit steigender Tendenz, KI-Forschungsbetrieb gilt als unsicher; das Pretraining des naechsten Frontier-Modells verschiebt sich auf Januar.</li><li><strong>OpenSysML</strong>: Eine offene SysML-v2-Runtime entsteht in 10 Wochen mit Devin: 1,24 Millionen Zeilen Go, 80,8 Prozent der Commits vom Agenten, 86,9 Prozent Line-Coverage.</li><li><strong>KI-Oekonomie</strong>: Data-Center-Ausgaben erreichen rund 1,3 Prozent des BIP; Debatten um Blasenrisiko, Nvidia und profitgetriebene Panikzyklen praegen die Woche.</li></ul><h3>Sonstiges</h3><ul><li><strong>GitHub-Infrastruktur</strong>: Fuenf November-Incidents mit degradierter Performance; die Migration nach Azure bringt 46 von 51 produktiven MySQL-Primaries in die Cloud.</li><li><strong>GitHub-Sicherheitsprogramm</strong>: 967.280 US-Dollar Bounty 2026, Rekordpraemie von 100.000 US-Dollar fuer CVE-2026-3854; gh secure aktiviert fuenf Schutzfunktionen mit einem Befehl.</li><li><strong>.NET-KI-Stack</strong>: Aspire bindet vLLM fuer Qwen3-VL-8B-Instruct und Qwen3-Embedding-0.6B an, Jellyfin Semantic Discovery zeigt semantische Suche mit Qdrant und Ollama.</li><li><strong>Lokale KI-Anwendungen</strong>: Earshot transkribiert per WebGPU rund 14x schneller als ueber WASM, dbshare.town legt SQLite-Datenbanken direkt im AT-Protocol-PDS der Nutzer ab.</li></ul></div>
+    <p>Generiert am: 12.12.2026 07:00 Uhr</p>
+    <p>Anzahl Artikel: 21 (zus&auml;tzlich 16 Changelog-Eintr&auml;ge aus 1 Quelle) (zus&auml;tzlich 1 Video)</p>
+
+    <h2 class="video-tiles-heading">Videos der Woche</h2>
+    <div class="video-tiles">
+        <a class="video-tile" href="https://www.youtube.com/watch?v=cfDHLstJL_k" target="_blank" rel="noopener noreferrer">
+            <img class="video-thumb" src="https://i.ytimg.com/vi/cfDHLstJL_k/hqdefault.jpg" alt="" loading="lazy">
+            <div class="video-title">Why Are Software Estimates Always Wrong? (And How to Fix It)</div>
+            <div class="video-meta">Modern Software Engineering (Dave Farley) &middot; 09.12.2026</div>
+            <div class="video-summary">Is software estimation broken? Every developer, dev, and software engineer faces the dreaded question: &quot;How long will it take?&quot; Join Dave Farley as he breaks down modern software engineering, software development, and the truth behind estimation. Is the movement right, or can we learn how to…</div>
+        </a>
+    </div>
+
+    <h2>Anthropic News (2 Artikel)</h2>
+    <div class="section-summary"><ul><li><strong>Risk Report</strong>: Katastrophales Fehlalignment-Risiko bleibt bei Model 7 auf &quot;niedrig&quot;, aber mit steigender Tendenz; AI-R&amp;D-Betrieb von &quot;niedrig&quot; auf &quot;unsicher&quot; gehoben.</li><li><strong>Pretraining-Verzoegerung</strong>: Pretraining des naechsten Frontier-Modells auf Januar verschoben, 14-taegige Wartezeit vor Capabilities-Forschung, neue Freigaben durch Responsible Scaling Officer.</li><li><strong>Krypto-Schwachstellen</strong>: Anthropic und OpenAI finden unabhaengig Schwächen in internetweiter Kryptographie; NSA draengt auf Post-Quanten-Umstieg, Migration auf erste Haelfte 2027 vorgezogen.</li><li><strong>Geheimhaltung</strong>: Zugang zu den Ergebnissen eingeschraenkt, Methoden und Zeitpunkte nicht publiziert, zusaetzliche Safeguards gegen Missbrauch leistungsfaehigster Modelle.</li></ul></div>
+    <details class="collapsed-block"><summary>2 Artikel</summary>
+    <div class="article">
+        <div class="article-title">Updating the alignment and AI R&amp;D risk assessments from our August Risk Report</div>
+        <div class="article-date">10.12.2026</div>
+        <div class="article-summary">Anthropic stuft in zwei Aktualisierungen zum Risk Report vom August 2026 (publiziert am 10. Dezember 2026) das katastrophale Risiko durch Fehlalignment weiterhin als &quot;niedrig&quot; ein, aber mit steigender Tendenz: Im August galt die Evidenzlage als &quot;sehr niedrig&quot;, wurde während der Analyse mehrerer Cybersecurity-Evaluierungsvorfälle jedoch vorsorglich auf &quot;niedrig&quot; gehoben. Die Anhebung beruht auf keinem internen Vorfall oder konkreten Alignment-Beobachtungen, sondern darauf, dass das aktuelle Topmodell (&quot;Model 7&quot;) deutlich fähiger ist als die im August bewerteten Modelle und belastbare Einschätzungen dadurch grundsätzlich schwieriger werden; die Bewertung stützt sich teils auf subjektive Urteile. Beim automatisierten KI-Forschungsbetrieb (AI R&amp;D, also Modelle, die ihre Nachfolger trainieren) wechselt die Einstufung von &quot;niedrig&quot; auf &quot;unsicher&quot; — man könne nicht mehr mit Zuversicht von niedrigem Risiko sprechen, &quot;mittel&quot; oder &quot;hoch&quot; wäre aber übertrieben. Zentraler Grund ist die Security: Kein Frontier-Lab verfügt laut Anthropic über hinreichende Maßnahmen, um ressourcenstarke Angreifer am Diebstahl von Modellgewichten zu hindern. Eine vollständige Automatisierung der KI-Forschung ist nicht erreicht, doch Modelle liefern bereits eigenständig Ende-zu-Ende-Verbesserungen, die direkt produktiv genutzt werden. Als Gegenmaßnahmen verschiebt Anthropic das Pretraining des nächsten Frontier-Modells auf Januar und verzögert es bei unbefriedigendem Fortschritt weiter; kleinere R&amp;D-Läufe, experimentelles Pretraining und Post-Training bestehender Basismodelle laufen weiter, zusätzlich testet das Unternehmen eine 14-tägige Wartezeit, bevor neue Frontier-Modelle für Capabilities-Forschung eingesetzt werden. Risikobewertungen vor RL-Training und internem Deployment von Model 7 erweitert Anthropic künftig um Pretraining und externes Deployment, jeweils genehmigungspflichtig durch den Responsible Scaling Officer; hinzu kommen stark eingeschränkte Compute-Cluster zum Schutz der Modellgewichte sowie die Bereinigung von RL-Umgebungen und Pretraining-Daten gegen Reward Hacking. Der nächste vollständige Risk Report soll in den kommenden Monaten erscheinen.</div>
+        <a href="https://www.anthropic.com/news/risk-report-updates" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    <div class="article">
+        <div class="article-title">Joint statement from Anthropic and OpenAI on recent advances in cryptography</div>
+        <div class="article-date">05.12.2026</div>
+        <div class="article-summary">Anthropic und OpenAI haben bei Tests unveröffentlichter Modelle unabhängig voneinander Schwächen in Kryptographie gefunden, die das Internet schützt; die Schwächen liegen in der zugrundeliegenden Mathematik, haben schon immer existiert und betreffen weder die Post-Quanten-Standards des NIST noch stellen sie eine unmittelbare Bedrohung für die Öffentlichkeit dar. Beide Firmen meldeten die Funde umgehend der US-Regierung und stimmten sich seither eng über Umfang und Zeitpunkt der Offenlegung ab; die NSA verweist in ihrer Ankündigung vom 2. Dezember darauf und ruft zum beschleunigten Umstieg auf Post-Quanten-Kryptographie auf, die auf anderen mathematischen Prinzipien basiert und diese Schwächen nicht teilt und nichts mit Anthropics jüngsten Arbeiten zur Lattice-Kryptographie zu tun hat. Der Turing-Preisträger Shafi Goldwasser argumentierte diese Woche, eine Verlangsamung legitimer Forschung hindere Angreifer nicht daran, ähnliche Entdeckungen zu machen. Anthropic und OpenAI ziehen die Migration ihrer eigenen Systeme von mehreren Jahren Vorlauf auf die erste Hälfte von 2027 vor, kritische Systeme mit früherem Abschluss. Der Zugang zu den Ergebnissen wurde eingeschränkt, die Sicherheit um die leistungsfähigsten Modelle erhöht, Methoden und genaue Zeitpunkte der Entdeckung werden nicht publiziert, und zusätzliche Safeguards für kommerzielle wie interne Modelle sollen verhindern, dass diese an der Entwicklung neuer Angriffe auf verbreitete Kryptographie mitwirken.</div>
+        <a href="https://www.anthropic.com/news/joint-statement-cryptography" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    </details>
+
+    <h2>GitHub Copilot Blog (6 Artikel)</h2>
+    <div class="section-summary"><ul><li><strong>Copilot Fusion</strong>: Allgemein verfügbar auf allen Copilot-Plänen; wählt pro Turn Modelle und Reasoning, führt den Coding-Agent-Index bei 67 Prozent geringeren Kosten an.</li><li><strong>Supply-Chain-Angriff</strong>: Kompromittierte Nx-Console-Version 18.95.0 erlaubte Zugriff auf rund 4.300 interne Repositories; GitHub rotiert Credentials und pinnt Actions auf Commit-SHAs.</li><li><strong>gh secure</strong>: Kostenlose CLI-Erweiterung aktiviert fünf Sicherheitseinstellungen öffentlicher Repositories in einem Durchlauf, mit Dry-Run und Warnung bei bestehenden Rulesets.</li><li><strong>Bug Bounties</strong>: 967.280 US-Dollar Auszahlung 2026 und Rekordprämie von 100.000 US-Dollar für eine RCE-Lücke in der git-push-Pipeline.</li></ul></div>
+    <details class="collapsed-block"><summary>6 Artikel</summary>
+    <div class="article">
+        <div class="article-title">GitHub availability report: November 2026</div>
+        <div class="article-date">10.12.2026</div>
+        <div class="article-summary">GitHub meldet für November 2026 fünf Incidents mit degradierter Performance und treibt parallel die Migration auf Azure voran: Am 5. Dezember wurden sechs eng gekoppelte Kerndatenbanken für Repositories, Issues, Pull Requests und Sign-in gemeinsam nach Azure Central US verschoben, womit 46 von 51 produktiven MySQL-Primaries in Azure laufen, nach 32 Anfang November; vier folgen im Dezember, die letzte für Git-Storage im Januar. Central US bediente vor dem Umzug Spitzen von 78,6% der Requests an die GitHub-Kernanwendung und danach rund 90%, während neun Kubernetes-Cluster von 880 auf 1.030 Nodes erweitert und die Load-Balancer-Kapazität fast verdoppelt wurden; East US 3 lieferte am 1. Dezember ersten Produktions-Traffic mit etwa 1% und nur Leseanfragen, Ziel sind rund 30% Lese-Traffic bis Jahresende. Am 9. November (18:12 UTC, 47 Minuten, Wirkung rund 52 Minuten) trafen GitHub Actions bei einer Datenbankmigration interne Rate-Limits, 65% der Workflow-Runs waren betroffen, Retries ohne Backoff verstärkten die Last, und hängende Concurrency Groups blockierten neue Runs; am 10. November (16:10 UTC, 1 Stunde 45 Minuten, Wirkung rund 3 Stunden) überlastete ein zu häufig laufender Background-Job die Repository-Server, etwa 7% der Workflow-Events verzögerten sich; am 11. November (20:48 UTC, 33 Minuten, Wirkung rund 57 Minuten) verursachte eine Azure-Cosmos-DB-Konfigurationsänderung mit latenter Race Condition einen regionalen Ausfall, 3,4 Millionen Runs blieben pending und teils nicht abbrechbar, was Pull-Request-Merges blockierte. Am 25. November (00:08 UTC, 1 Stunde 7 Minuten, Wirkung rund 2 Stunden) scheiterten Copilot-Code-Completions und Next Edit Suggestions im Schnitt zu 34,2%, mit Peak 51,6%, weil eine kontoweite Einstellung beim Modellanbieter eine neue Funktion auf dafür nicht vorbereiteten Custom-Modellen aktivierte und die Server in einen Crash-Loop brachte; am selben Tag (15:55 UTC, 57 Minuten, Wirkung rund 53 Minuten) überlastete ein Datenbank-Proxy nach einer ungewöhnlich langen Pause beim Anlegen einer neuen Change-Log-Datei seinen Connection-Pool, im Schnitt scheiterten 3,92% der GitHub.com-Requests und 2,09% der API-Requests, mit Peaks von 17,3% und 4,4%, bis ein Datenbank-Failover den Proxy zurücksetzte. Als Gegenmaßnahmen nennt GitHub unter anderem Priority-based Load Shedding an allen Compute-Standorten, einen Disaster-Recovery-Test mit Wiederherstellung in 4 Minuten 40 Sekunden ohne Datenverlust gegenüber einem Ziel von einer Stunde, schrittweise verifizierte Provider-Änderungen, Backoff für Rate-Limit-Retries, kürzere Wartezeiten und mehr Kapazität für Datenbank-Proxies sowie größere Change-Log-Dateien; die Priorität bleibt Verfügbarkeit, dann Kapazität, dann Features.</div>
+        <a href="https://blog.github.com/news-insights/company-news/github-availability-report-november-2026/" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    <div class="article">
+        <div class="article-title">Update on the May 2026 GitHub security incident</div>
+        <div class="article-date">10.12.2026</div>
+        <div class="article-summary">Am 18. Mai 2026 kompromittierte die bösartige Version 18.95.0 der VS-Code-Erweiterung Nx Console (nrwl.angular-console) im Rahmen eines Supply-Chain-Angriffs auf das Nx-Ökosystem den Laptop eines GitHub-Mitarbeiters, sammelte dessen GitHub-CLI-OAuth-Token ein und ermöglichte dem Angreifer, in 11 internen Repositories GitHub-Actions-Workflows auszuführen sowie rund 4.300 interne Repositories zu kopieren (zuvor 3.800 gemeldet). GitHub erkannte die Aktivität um 16:45 UTC durch automatisierte Detektion von Workflow-Löschungen und Massen-Downloads, stufte den Incident am 23. Mai 2026 als contained ein, rotierte alle potenziell exponierten Credentials einschließlich des GHES-Update-Package-Signing-Keys und forderte GHES-Administratoren am 26. Mai 2026 auf, GPG-Public-Keys zu rotieren; Produktions-Deployments pausierten am 20./21. Mai für etwa acht Stunden. Eine externe Prüfung der kopierten Inhalte ergab, dass keine Kunden-Repositories oder -Organisationen kompromittiert wurden, aber in internen GitHub-Repositories begrenzte kundenbezogene operationale und administrative Daten inklusive personenbezogener Kontaktdaten lagen; betroffene Enterprise-Kunden wurden am 10. Dezember 2026 direkt benachrichtigt. Als Konsequenz erzwingt GitHub Allowlists und Auto-Update-Kontrollen für VS-Code-Erweiterungen, automatische Token-Widerrufung bei anomalem Verhalten, manipulationssichere Workflow-Logs und hat seit dem 10. Juni Third-Party-Actions in rund 1.950 internen Repositories auf vollständige Commit-SHAs gepinnt. Für Slack-Apps gilt, dass Deaktivieren oder Neuinstallieren das OAuth-Token nicht ändert; zur Rotation muss die App vollständig deinstalliert und neu installiert werden.</div>
+        <a href="https://blog.github.com/security/update-on-the-may-2026-github-security-incident/" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    <div class="article">
+        <div class="article-title">12 years of the GitHub Security Bug Bounty program</div>
+        <div class="article-date">09.12.2026</div>
+        <div class="article-summary">GitHub zahlte 2026 zwischen 1. Januar und 30. November 967.280 US-Dollar an Bounties aus und übertraf damit den Vorjahreswert von 756.278 US-Dollar; seit 2016 summierten sich die Auszahlungen über HackerOne auf mehr als 7,2 Millionen US-Dollar. Über 4.100 Einreichungen aus öffentlichem und VIP-Programm bedeuten ein Plus von 119 Prozent gegenüber dem gesamten Vorjahr, getrieben auch durch den Anstieg KI-gestützter Recherche. Die höchste Einzelprämie der Programmgeschichte von 100.000 US-Dollar (bisheriger Rekord: 75.000 US-Dollar aus 2023) ging an das Wiz-Team für eine kritische Remote-Code-Execution-Lücke in der git-push-Pipeline (CVE-2026-3854), die github.com, GitHub Enterprise Cloud und GitHub Enterprise Server betraf und innerhalb von zwei Stunden validiert und gepatcht wurde — ohne bestätigte Ausnutzung. Auf den gestiegenen Anteil unverifizierter, theoretischer oder KI-generierter Reports reagierte GitHub im Mai mit klaren Anforderungen an Report-Qualität und geteilter Verantwortung und restrukturierte im Juli das Programm mit stärkerem VIP-Fokus, neuer Vergütungstabelle und höheren Prämien für verlässlich wirkungsvolle Forschung. Zusätzlich präzisierte GitHub die In-Scope- und Out-of-Scope-Angaben auf bounty.github.com und richtete erstmals ein Researcher-Appreciation-Event auf der DEF CON sowie eine Partnerschaft für die Glass Firewall 2026 in New York aus.</div>
+        <a href="https://blog.github.com/security/2026-12-10-12-years-of-the-github-security-bug-bounty-program/" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    <div class="article">
+        <div class="article-title">Creative coding from algoraves to quantum computing</div>
+        <div class="article-date">09.12.2026</div>
+        <div class="article-summary">Char Stiles, Computational Artist, Softwareentwicklerin und Performerin, unterscheidet im GitHub Podcast (mit Cassidy Williams und GPS) klar zwischen KI-Tauglichkeit und künstlerischer Absicht: Modelle nutzt sie für Standardaufgaben wie die Anbindung von MIDI im Browser, den Code hinter ihren Live-Performances schreibt sie selbst, weil sie die &quot;well-documented homogenization effects of LLMs&quot; auf das typische nächste Ergebnis vermeiden will. Für Live-Coding empfiehlt sie Strudel für Musik und Hydra für Visuals, zum Erlernen von Shader-Programmierung The Book of Shaders. In einem Quantum-Computing-Projekt untersuchte sie eine Verbindung zwischen einem Graph-Suchproblem und Vocoder-Mathematik, um Frequenzen aus Aufnahmen wie Waldgeräuschen oder Lüftern als Stimmungssystem für Musik zu verwenden; die von ihr befragten Spezialisten hielten den Ansatz auf aktueller Hardware noch für nicht effizienter, der Versuch klärte aber Möglichkeiten und Grenzen. In Brooklyn co-dirigiert sie das Community- und Atelierhaus Hex House mit Studios, Event-Fläche und Maker-Shop, das unter anderem die Veranstaltung &quot;Fail Humanoid&quot; über scheiternde Roboter und Technik ausrichtete.</div>
+        <a href="https://blog.github.com/ai-and-ml/generative-ai/podcast-from-algoraves-to-quantum-computing/" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    <div class="article">
+        <div class="article-title">Secure your repository in two minutes with gh secure</div>
+        <div class="article-date">08.12.2026</div>
+        <div class="article-summary">GitHub Security Lab stellt mit gh secure eine kostenlose CLI-Erweiterung bereit, die nach gh extension install GitHubSecurityLab/gh-secure und einem Aufruf von gh secure --yes fünf Sicherheitseinstellungen eines öffentlichen Repositories in einem Durchlauf aktiviert: Branch Protection mit verpflichtendem Review, Private Vulnerability Reporting, Secret Scanning mit Push Protection, Dependabot-Alerts samt Security Updates und Code Scanning mit CodeQL. Der Befehl ändert ausschließlich Repository-Einstellungen und keinen Quellcode; mit --dry-run lassen sich sämtliche Änderungen vorab prüfen, und existieren bereits aktive Rulesets, warnt das Tool vor dem Aktivieren der Legacy-Branch-Protection, statt Regeln stillschweigend zu überlagern. Secret Scanning, Code Scanning und Dependabot sind für öffentliche Repositories kostenlos, Private Vulnerability Reporting liefert über strukturierte Formulare Details, Proof of Concept und Impact ohne öffentliches Issue. Zur Begründung verweist der Beitrag auf konkrete Schadensfälle: den 2021 unter dem Commit &quot;[skip-ci] Fix typo&quot; in den PHP-Quellcode eingeschleusten Backdoor, den Uber-Breach von 2014 über einen öffentlich auf GitHub geposteten Access Key, die bei Equifax monatelang nicht eingespielte Apache-Struts-Korrektur sowie die von CodeQL gefundene SQL-Injection in Meshery, gemeldet am 12. Februar 2024 und behoben am 18. Februar 2024 als CVE-2024-35181 und CVE-2024-35182. Nicht abgedeckt ist die von GitHub empfohlene SECURITY.md-Datei; das Tool versteht sich als Einstiegspunkt, nicht als vollständiges Sicherheitsprogramm.</div>
+        <a href="https://blog.github.com/security/secure-your-repository-in-two-minutes-gh-secure/" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    <div class="article">
+        <div class="article-title">Copilot Fusion: #1 among coding agents, at one-third the cost</div>
+        <div class="article-date">07.12.2026</div>
+        <div class="article-summary">GitHub Copilot Fusion, hervorgegangen aus dem Research-Preview Project HydraFusion, ist jetzt auf allen Copilot-Plänen allgemein verfügbar und wählt pro Turn selbst Workflow-Muster, Modelle und Reasoning-Aufwand: Single, Cascade (ein effizientes Modell entwirft, ein Read-only-Judge bewertet 1–5, ab Score 3 wird übernommen, sonst eskaliert die Arbeit) oder Critique (bis zu drei Kritiker aus einer anderen Modellfamilie prüfen, das Ursprungsmodell revidiert). Nutzer wählen zwischen Standard, High und Max, wobei Max über 150 Pläne öffnet, Standard nur eine Handvoll effizienter. Auf dem Artificial Analysis Coding Agent Index v2.1 (Stand 4. Dezember 2026) liegt Copilot Fusion Max mit Score 60 auf Platz 1 von 17 Agenten bei 4,13 Dollar pro Task, 7,7 Mio. Tokens und 30 Minuten – gegen 12,61 Dollar, 15,9 Mio. Tokens und 66 Minuten für Claude Code mit Claude Opus 5.5 (max), also 67 Prozent weniger Kosten. Auf Terminal-Bench 4.1 erreicht es 71,2 Prozent bei 2,0k Dollar Evaluierungskosten, 5,4 Prozentpunkte vor Opus 5.5 und Fable 5.2 (4,7k bzw. 16,5k Dollar). Zentrale Designentscheidung ist Cache-Stabilität: Ein Root-Modell besitzt die Konversation, Judges und Critics lesen nur mit, was den Anteil der Root-Modell-Wechsel von 52 auf 37 Prozent der Turns senkte und eine Cache-Hit-Rate von 95 Prozent ergab; Routing über den Gesprächsverlauf statt nur über die letzte Nachricht reduzierte in Copilot CLI den User-Churn um 10,5 Prozent bei 7 Prozent höheren Kosten. Policies liegen als versionierte Decision-Table-Dateien vor, jeder Plan wird gegen Zugriffsrechte, Endpoint-Verfügbarkeit und Health-Signale geprüft und fällt bei Ausfall auf ein einzelnes gesundes Modell zurück, das ein feinjustierter Ranker auswählt. Abgerechnet wird pro genutztem Modell zum Standardtarif, bezahlte Copilot-Pläne erhalten bis zum 31. Dezember 2026 30 Prozent Rabatt auf diese Modellkosten.</div>
+        <a href="https://blog.github.com/ai-and-ml/copilot-fusion-1-among-coding-agents-at-one-third-the-cost/" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    </details>
+
+    <h2>GitHub Copilot Changelog (16 Eintr&auml;ge)</h2>
+    <div class="changelog-digest"><ul><li><strong>Modell-Updates</strong>: GPT-6.3 Astra ab 11. Dezember 2026 allgemein verfügbar (Pro+, Max, Business, Enterprise); Bildgenerierung mit GPT Image 2.5 Flare in Chat, CLI und Copilot App.</li><li><strong>Copilot-Features</strong>: Programmatic Tool Calling (run_program) in Public Preview für CLI, App, VS Code und SDK; Office-Dateien in der Copilot App; Issue-Artefakte und Code-Review-Severity-Filter allgemein verfügbar.</li><li><strong>Desktop &amp; Visual Studio</strong>: GitHub Desktop 4.0 committet accountabhängig und erzeugt per Copilot mehrere fokussierte Commits; Visual Studio 2026 November-Update mit neuer Chat-Erfahrung und AI Customization.</li><li><strong>Security &amp; Admin</strong>: Dependabot pausiert Alerts inaktiver Repos und verlangt Docker 23.0.0 auf selbstgehosteten Runnern ab Februar 2027; Secret Scanning: Dry-Runs-API, Lightfield-Detektor, Actions-Log-Scanning GA; Copilot-Metriken korrigiert.</li></ul></div>
+    <details class="collapsed-block"><summary>16 Einträge</summary>
+    <ul class="changelog-links">
+        <li><a href="https://blog.github.com/changelog/2026-12-11-gpt-6-3-astra-in-github-copilot/" class="article-link" target="_blank">GPT-6.3 Astra in GitHub Copilot</a> <span class="changelog-date">12.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-11-two-fixes-to-copilot-usage-reporting-ga/" class="article-link" target="_blank">Improvements to GitHub Copilot usage reporting</a> <span class="changelog-date">12.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-10-github-desktop-4-0-account-aware-authorship-and-copilot-assisted-commits-ga-ga/" class="article-link" target="_blank">GitHub Desktop 4.0: Copilot-assisted and per-account commits</a> <span class="changelog-date">10.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-10-image-generation-in-copilot-ga/" class="article-link" target="_blank">Image generation in GitHub Copilot is generally available</a> <span class="changelog-date">10.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-10-issue-artifacts-ga/" class="article-link" target="_blank">Issue artifacts are now generally available</a> <span class="changelog-date">10.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-10-issue-statuses-and-repository-boards-public-preview-improvements-public-preview/" class="article-link" target="_blank">Issue statuses and repository boards preview improvements</a> <span class="changelog-date">10.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-10-programmatic-tool-calling-in-github-copilot/" class="article-link" target="_blank">Programmatic tool calling in GitHub Copilot</a> <span class="changelog-date">10.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-10-view-and-remove-organization-access-to-your-npm-packages/" class="article-link" target="_blank">View and remove organization access to your npm packages</a> <span class="changelog-date">10.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-09-create-and-edit-word-excel-and-powerpoint-files-in-the-github-copilot-app/" class="article-link" target="_blank">Work with Word, Excel and PowerPoint files in the GitHub Copilot app</a> <span class="changelog-date">10.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-09-filter-comments-by-severity-in-copilot-code-review-ga/" class="article-link" target="_blank">Severity filters for GitHub Copilot code review</a> <span class="changelog-date">09.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-08-dependabot-alerts-on-inactive-repos-on-github-com-move-to-cold-storage-ga/" class="article-link" target="_blank">Dependabot alerts now pause on inactive repositories</a> <span class="changelog-date">08.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-08-dependabot-will-require-docker-v23-or-higher-ga/" class="article-link" target="_blank">Dependabot self-hosted runners will require Docker 23+</a> <span class="changelog-date">08.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-08-manage-custom-pattern-dry-runs-via-rest-api/" class="article-link" target="_blank">Manage custom pattern dry runs via REST API</a> <span class="changelog-date">08.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-08-secret-scanning-adds-lightfield-cuts-google-false-positives-ga/" class="article-link" target="_blank">New Lightfield detector, fewer Google false positives</a> <span class="changelog-date">08.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-08-secret-scanning-alerts-for-github-actions-workflow-logs/" class="article-link" target="_blank">Secret scanning for GitHub Actions workflow logs is generally available</a> <span class="changelog-date">08.12.2026</span></li>
+        <li><a href="https://blog.github.com/changelog/2026-12-07-github-copilot-in-visual-studio-november-update-2/" class="article-link" target="_blank">GitHub Copilot in Visual Studio — November update</a> <span class="changelog-date">07.12.2026</span></li>
+    </ul>
+    </details>
+
+    <h2>Martin Fowler (1 Artikel)</h2>
+    <div class="section-summary"><ul><li><strong>Nvidia und Accountability</strong>: Jenson Huangs Rückkehr verknüpft Trump-Rechtsbrüche mit Silicon-Valley-Impunity; Fowler sieht den Skandal in Chip-Lieferungen an ungeeignete Abnehmer.</li><li><strong>LLM-gestützte Entwicklung</strong>: Pocock nutzt Interrogatory LLM und grill-with-docs für präzise Ubiquitous Language, reviewt generierten Code und verbessert Design; Tests machen Wartbarkeit verbesserbar.</li><li><strong>Dekohärenz und RL-Grenzen</strong>: Ausfälle deuten auf systemische Erosion durch lokal gültige, unvereinbare Modelle; Reinforcement Learning stößt an schwer testbare Ziele und langsames Feedback.</li><li><strong>KI-Bubble und Harnesses</strong>: Furman beziffert Data-Center-Ausgaben mit 1,3 % des BIP und hält 25–50 % Rückgang für plausibel; Ford rät zu problemspezifischen Harnesses statt Software-Factories.</li></ul></div>
+    <details class="collapsed-block"><summary>1 Artikel</summary>
+    <div class="article">
+        <div class="article-title">Fragments: December 5</div>
+        <div class="article-date">05.12.2026</div>
+        <div class="article-summary">Jenson Huangs Rückkehr an die Nvidia-Spitze verbindet nach Henry Farrell die Rechtsbrüche der Trump-Administration mit der Accountability-Abneigung des Silicon Valley; Dan Davies warnt, tech-industrielle Impunität zehre vom Vertrauenskapital, und Fowler sieht den eigentlichen Skandal in Nvidia-Chip-Lieferungen an ungeeignete Abnehmer. Matt Pocock zeigt in einem Deep Dive, wie er mit einem Interrogatory LLM und dem Skill grill-with-docs eine präzise Ubiquitous Language für sein Video-Tooling entwickelt, generierten Code reviewt und per Retrospektive Design und Prozess verbessert; Ajey Gore pointiert, dass erst ausreichend Tests aus „if it ain’t broke, don’t touch it“ ein „if it ain’t broke, it can be improved“ machen. Jimmy Breck-McKye deutet die jüngsten Systemausfälle als systemische Erosion, verweist auf Kristen Maevyns Dekohärenz-Begriff – lokal gültige, aber unvereinbare Modelle, die Änderungen verteuern – und argumentiert, dass Reinforcement Learning für LLMs an schwer testbaren Zielen und langsamen Feedback-Schleifen in Software an Grenzen stößt. Chris Ford rät Teams, statt generischer Software-Factories problemspezifische Harnesses zu bauen und die relevanten Qualitäten in agentenlesbares Feedback zu übersetzen; Fowler sieht in Harness-Templates einen Mittelweg. Jason Furmans Analyse beziffert die Data-Center-Ausgaben über Trend mit 1,3 % des BIP, davon rund 1 Prozentpunkt importierte Ausrüstung, erwartet im KI-Bubble-Szenario eher 25 % als 50 % Rückgang vom Höhepunkt, hält 50 % aber für plausibel, erinnert daran, dass Kursrückgänge 17 der letzten 9 Rezessionen „vorhersagten“, hält Nvidia nicht für systemisch riskant und sieht in einem Platzen der KI-Blase Chancen für den US-Wohnungsbau. Zeynep Tufekci kritisiert die von KI-Firmen profitierenden Panikzyklen und fordert verbindliche Produktstandards; auf der Findy Architecture Conference in Tokio übersetzte ein LLM simultan ins Englische, während Kazutoshi Ono und Vlad Khononov mit Fowler auf der Bühne standen.</div>
+        <a href="https://martinfowler.com/fragments/2026-12-05.html" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    </details>
+
+    <h2>Microsoft .NET Blog (3 Artikel)</h2>
+    <div class="section-summary"><ul><li><strong>.NET Servicing</strong>: .NET 11.0.1 und 10.0.16 schliessen 25 Advisories, darunter ASP.NET-Core-DoS, QUIC-RCE und eine NuGet-RCE; .NET 8 und 9 sind ohne Support.</li><li><strong>Microsoft.Extensions.AI</strong>: Alle drei Beispiele programmieren gegen IChatClient, IEmbeddingGenerator und DocumentExtraction, sodass Modelle und Backends austauschbar bleiben.</li><li><strong>Aspire vLLM</strong>: Neue vLLM-Integration im Aspire Community Toolkit betreibt Qwen3-VL-8B-Instruct und Qwen3-Embedding-0.6B lokal oder auf Azure Container Apps mit serverlosen GPUs.</li><li><strong>Jellyfin Semantic Search</strong>: Das Sample koppelt Jellyfin 12 ueber IInternalSearchProvider an einen separaten .NET 11-Dienst mit Qdrant, Ollama und OrderedFailoverChatClient.</li></ul></div>
+    <details class="collapsed-block"><summary>3 Artikel</summary>
+    <div class="article">
+        <div class="article-title">Serve open models with vLLM, .NET, and Aspire</div>
+        <div class="article-date">09.12.2026</div>
+        <div class="article-summary">Das Aspire Community Toolkit enthält neue vLLM-Integrationen, mit denen sich offene Hugging-Face-Modelle mit wenigen Zeilen C# neben .NET-Anwendungen betreiben lassen, lokal oder in Azure. Das auf dem AI Chat Web App Template aufbauende Sample ersetzt den Ollama-Provider durch zwei vLLM-Server: einen für das Vision-Language-Modell Qwen/Qwen3-VL-8B-Instruct, der Chat inklusive Tool-Calling (via --enable-auto-tool-choice und Hermes-Parser) sowie die Auswertung gescannter PDF-Seiten übernimmt, und einen CPU-basierten für Qwen/Qwen3-Embedding-0.6B mit 1024-dimensionalen Vektoren; da vLLM pro Server nur ein Modell bedient, sind zwei Instanzen nötig. Vorausgesetzt werden das .NET 11 SDK, die Aspire CLI ab 17.0 und eine Container-Runtime, für schnelle lokale Inferenz zusätzlich eine NVIDIA-GPU mit Container Toolkit. Der Anwendungscode bleibt unverändert, weil er gegen IChatClient und IEmbeddingGenerator aus Microsoft.Extensions.AI programmiert ist; das Lesen gescannter PDFs übernimmt DocumentExtractionClient mit einem PdfPageRenderingClient, der Seiten mit 150 DPI rendert. Embeddings laufen vorerst über Aspire.OpenAI, da die Einbettungsunterstützung der vLLM-Client-Integration zwar gemergt (PR 2740), aber noch nicht veröffentlicht ist. Für die Bereitstellung auf Azure Container Apps dienen serverlose GPUs als Workload-Profil: Standard ist Consumption-GPU-NC24-A100, die günstigere T4-Variante mit 16 GB Speicher reicht für dieses Modell nicht, und weil vLLMs Kaltstart länger dauert als die Vorgaben, erlaubt das Sample eine Startup-Probe über 240 Prüfungen à 15 Sekunden sowie 15 Minuten Cooldown statt der standardmäßigen 5. In einem Testlauf auf einer A100 in Sweden Central dauerte der erste aspire deploy etwa 19 Minuten, der GPU-Kaltstart rund 5,5 Minuten (1,5 Minuten Image-Pull für 9,7 GB, 2 Minuten für 16 GB Modellgewichte, 1,5 Minuten Kompilieren und Warmlaufen), das Einlesen einer 12-seitigen gescannten PDF etwa 40 Sekunden (rund 3 Sekunden pro Seite) und warme Antworten mit Dokumentsuche etwa 4 Sekunden, während auf einer 16-Kern-CPU ohne GPU bereits der Start beider Server 10 bis 15 Minuten und die erste Antwort etwa 15 Minuten beanspruchte. Abgerechnet wird sekundengenau bei laufender Replik, Scale-to-Zero hält die Kosten im Leerlauf niedrig.</div>
+        <a href="https://devblogs.microsoft.com/dotnet/vllm-dotnet-aspire/" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    <div class="article">
+        <div class="article-title">.NET and .NET Framework December 2026 servicing updates</div>
+        <div class="article-date">08.12.2026</div>
+        <div class="article-summary">Am 8. Dezember 2026 sind die Servicing-Updates für .NET 11 (11.0.1) und .NET 10 (10.0.16) mit Sicherheits- und Nicht-Sicherheitsfixes erschienen; .NET 8 und .NET 9 sind seit dem 10. November 2026 aus dem Support und erhalten keine Sicherheitsupdates mehr, ein Upgrade auf .NET 10 oder .NET 11 wird ausdrücklich empfohlen. Die 25 Advisories umfassen überwiegend ASP.NET Core Denial-of-Service-Lücken sowie .NET-DoS-, Information-Disclosure- und Security-Feature-Bypass-Schwachstellen, dazu Elevation of Privilege und Remote Code Execution in .NET selbst, zwei RCE-Lücken in Microsoft QUIC und eine RCE im NuGet-Client (CVE-2026-136567, ausschließlich .NET 10 SDK). CVE-2026-133295, CVE-2026-133286 und CVE-2026-133287 betreffen Pakete außerhalb des Shared Framework — Microsoft.AspNetCore.Grpc.JsonTranscoding, System.Security.Cryptography.Cose und System.Net.Http.WinHttpHandler — und erfordern ein Update auf 10.0.16 beziehungsweise 11.0.1 mit anschließendem Rebuild und Redeploy der betroffenen Anwendungen. Entity Framework Core führt einen eigenen Changelog zu 11.0.1, die Runtime-Changelogs decken 10.0.16 und 11.0.1 ab; versionsspezifische CVE-Listen liegen für .NET 11 und .NET 10 vor. Die .NET-Framework-Wartung wird separat über die .NET-Framework-Release-Notes dokumentiert.</div>
+        <a href="https://devblogs.microsoft.com/dotnet/dotnet-and-dotnet-framework-december-2026-servicing-updates/" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    <div class="article">
+        <div class="article-title">Add semantic search to Jellyfin with the .NET AI stack</div>
+        <div class="article-date">07.12.2026</div>
+        <div class="article-summary">Wer semantische Suche in einen selbstgehosteten Jellyfin-Server einbauen will, findet im Sample Jellyfin Semantic Discovery ein durchgerechnetes Beispiel: Ein Plugin im Serverprozess implementiert die mit Jellyfin 12 eingeführten Verträge IInternalSearchProvider und ILocalSimilarItemsProvider&lt;T&gt; und delegiert die eigentliche Arbeit per HTTP an einen separaten Dienst. Das Plugin läuft auf .NET 10 (Jellyfins Runtime), der semantische Dienst ist eine ASP.NET Core Minimal API auf .NET 11, sodass Modellaufrufe, PDF-Rendering und deren Abhängigkeiten aus dem Serverprozess herausbleiben und austauschbar sind. Die Textextraktion übernimmt Microsoft.Extensions.DocumentExtraction mit PdfPig als Reader; eine ScannedPageFallback-Middleware schickt Seiten mit höchstens 100 Zeichen an ein Vision-Modell, nachdem PDFtoImage sie zu PNG gerastert hat, und PlainMarkdownRetry liest die Seite bei Schemaverstößen erneut als Markdown — kleine lokale Modelle brauchen das häufiger. Als Chat-Client bündelt OrderedFailoverChatClient aus Microsoft.Extensions.AI die Routen page-reader (Azure OpenAI) und vision-model (Ollama, lokal); ein reiner CPU-Betrieb mit qwen3-vl:8b-instruct dauerte mehrere Minuten pro Seite und überschritt damit das Standard-Timeout des Dienstes. Microsoft.Extensions.DataIngestion zerlegt die Dokumente mit HeaderChunker in Chunks zu 384 Token und taggt sie über einen PageNumberProcessor mit Startseite und SHA-256-Hash, VectorData schreibt sie nach Qdrant; embeddinggemma in Ollama liefert 768 Dimensionen pro Text. Suchen laufen gegen die Collections book-pages und media, verwerfen Treffer unter 0,35 und prüfen die Sichtbarkeit erst im Plugin über GetItemById(id, user), sodass das Backend nichts über Benutzer weiß; „More Like This&quot; sucht mit dem gespeicherten Vektor des Items, fordert einen Treffer extra an und verwirft den Selbsttreffer. Aspire startet Qdrant, Ollama samt Modellen, den Dienst und Jellyfin in einem Kommando, benötigt werden .NET SDK 11.0.100, Docker und PowerShell 7.</div>
+        <a href="https://devblogs.microsoft.com/dotnet/jellyfin-semantic-search-dotnet-ai-stack/" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    </details>
+
+    <h2>Simon Willison (4 Artikel)</h2>
+    <div class="section-summary"><ul><li><strong>formal-math Lean 4</strong>: Anthropics Forschungsrepo formalisiert gitterbasierte Kryptographie in Lean 4, inklusive quantenbasierter Reduktionen von SVP/SIVP auf LWE; ohne praktische Relevanz fuer ML-KEM oder ML-DSA.</li><li><strong>Cohere Transcribe 2</strong>: Open-Weight-ASR-Modelle unter Apache 2.0 mit FastConformer-Encoder und GQA-Decoder; Transcribe 2 erreicht 4,39 % WER und schlaegt Whisper large-v3 um 3,45 Punkte.</li><li><strong>Earshot WebGPU-STT</strong>: Browserbasierte Transkription mit lokalem Cohere Transcribe 2 nano, 4-Bit-Quantisierung auf 290 MB, eigenen WGSL-WebGPU-Kernels und WeSpeaker-Diarisierung.</li><li><strong>dbshare.town</strong>: SQLite-Datenbanken liegen im PDS des Nutzers statt auf eigener Infrastruktur; OAuth-Scopes und com.atproto.repo.uploadBlob ueber DPoP, Clients wie Datasette Lite laden direkt per CORS.</li></ul></div>
+    <details class="collapsed-block"><summary>4 Artikel</summary>
+    <div class="article">
+        <div class="article-title">Anthropic’s recent papers on lattice cryptography</div>
+        <div class="article-date">11.12.2026</div>
+        <div class="article-summary">Anthropics Repository formal-math enthält unter lattices vier Arbeiten zu Gitterproblemen und gitterbasierter Kryptographie samt Lean-4-Formalisierung ihrer Ergebnisse; die Resultate stammen von einem internen Claude-Forschungsmodell, die Formalisierung von KI-Modellen. Behandelt werden ein galaktisch-quasipolynomialer Quantenalgorithmus für integrale und Modul-Gitter, die Reduktion von approximativem Search-SVP auf SIS und SIVP sowie quantenmechanisch auf LWE und GapSVP, eine Umkehrung des Dual-Angriffs mit quantenmechanischer Äquivalenz von SIVP und LWE bei kleinen Rauschraten sowie PKE aus GapSVP innerhalb Õ(n) klassisch über eine adaptive Reduktion auf Decision-LWE in Dimension kn mit exponentiellem Modul. Der Beweisapparat umfasst 132 Hauptsätze in PaperDefs/, 190 Zwischensätze in PaperDetails/ und 63 Sätze zur Maschine, einem Quanten-Word-RAM von rund 1.000 Zeilen in CryptoDefs/, bei dem Laufzeit als Schrittanzahl zählt; ein Quantenprogramm löst Search-Module-LWE in quasi-polynomialer Zeit 2^(c·rank^8·n.log2²) für jeden festen Rang. Der Build läuft mit elan über lake build auf 12 Kernen etwas über eine Stunde bei 12 GB RAM und 21 GB Plattenplatz, nur Challenge/ enthält sorry, und Comparator prüft Solution/ gegen Challenge/ in drei Konfigurationen von rund 60, 40 und 5 Minuten, wobei die Axiome propext, Classical.choice und Quot.sound in Lean und im unabhängigen Nanoda-Kernel nachgespielt werden. Die Ergebnisse sind asymptotisch und für die Parametersätze von ML-KEM und ML-DSA nicht praktikabel; das Repository ist ein nicht gepflegtes Forschungsartefakt unter Apache 2.0.</div>
+        <a href="https://github.com/anthropics/formal-math/tree/main/lattices" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    <div class="article">
+        <div class="article-title">dbshare.town publishes SQLite databases via AT Protocol and Bluesky</div>
+        <div class="article-date">09.12.2026</div>
+        <div class="article-summary">dbshare.town von Alex Garcia legt SQLite-Datenbanken direkt im PDS (Personal Data Server) des jeweiligen Nutzers ab statt auf eigener Infrastruktur: öffentliche Datenbanken landen in Repo-Collections wie town.dbshare.database, private über den am 1. Dezember in die Public Beta gestarteten Spaces-Mechanismus des AT Protocol. Beim Login per AT-Protocol-Handle fordert die App OAuth-Scopes wie repo:town.dbshare.database, blob:application/x-sqlite3 und space:town.dbshare.vault an. Der Upload läuft ohne Proxy über com.atproto.repo.uploadBlob (Content-Type application/x-sqlite3, DPoP-Authentifizierung, im Beispiel 835584 Bytes), und die Abruf-URL ist stabil aufgebaut: ?did= trägt die Identität, &amp;cid= den Content-Hash, &amp;name= ist undokumentiert. Da Blueskys PDS offene CORS-Header ausliefert, können Client-Anwendungen wie Datasette Lite die Dateien direkt laden; Willison demonstriert das an einem SQLite-Build des NYC Squirrel Census. Der eigentliche Vorteil liegt im Outsourcing von Haftung und Content-Moderation an den PDS-Provider des Nutzers, sodass dbshare.town nur als Tool und Aggregator agiert und mehr solcher File-Sharing-Apps ohne juristische Vorabklärung möglich werden.</div>
+        <a href="https://simonwillison.net/2026/Dec/9/dbshare-town/" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    <div class="article">
+        <div class="article-title">Earshot: speech to text that stays on your device</div>
+        <div class="article-date">08.12.2026</div>
+        <div class="article-summary">Earshot ist eine browserbasierte Speech-to-Text-Anwendung, die Mikrofon, vorbereitete Medien oder andere Tabs und Fenster transkribiert, inklusive Sprecheridentifikation, ohne dass Audio das System verlässt; auf WebGPU-fähigen Systemen läuft sie rund 14x schneller als über WASM (gemessen auf einem M4 Mac). Das eingesetzte Cohere Transcribe 2 nano Modell wurde via Opus 5.5 mit Fernsteuerung auf einem iPad nach ONNX exportiert und auf 4 Bit quantisiert, wodurch der Download von 1,75 GB auf etwa 290 MB schrumpfte, während die Word Error Rate auf den Clips der Model Card von 17,76 % auf 17,60 % zurückging — bei rund 1,5 % abweichenden Wörtern, überwiegend Groß-/Kleinschreibung, seltene Namen und Interpunktion. Der ORT-Decoder wurde durch eigene WGSL-WebGPU-Kernels ersetzt, was die Dekodierkosten pro Token von 18 ms auf 1,5 ms senkte; der Datentransfer über den WASM-Heap, dessen Speicher nicht freigegeben wird und auf einem iPhone 15 Pro zum Abschuss des Tabs führte, wurde per External Data umgangen. Für die Diarisierung lieferte ein Klassifikator auf frühen Layern zu schlechte Genauigkeit, weshalb Audio-Segmente an WeSpeaker gehen; die Transkriptanzeige bietet zeit- und wortgetaktete Ansichten mit eingebetteten Wellenformen, wofür Pretext anfangs erwogen wurde. Als Lehren aus dem Projekt nennt Wittams, Modellen ein messbares Optimierungsziel zu geben und die Aufgabe wie eine Umgebung aussehen zu lassen, in der solche Probleme üblicherweise gelöst werden — RLVR als ungewöhnliche Prägung macht das besonders wirksam; React Native und Expo sind geplant.</div>
+        <a href="https://robert.wittams.com/posts/earshot/" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    <div class="article">
+        <div class="article-title">released their new Transcribe 2 family</div>
+        <div class="article-date">07.12.2026</div>
+        <div class="article-summary">Cohere veröffentlicht mit Transcribe 2 (2B) und Transcribe 2 Nano (450M) zwei Open-Weight-ASR-Modelle unter Apache 2.0; beide nutzen einen Conformer-basierten Encoder-Decoder, konkret eine FastConformer-Variante mit RoPE, RMSNorm, SwiGLU und GQA-Decoder, und wurden auf 14 Sprachen trainiert. Transcribe 2 erreicht 4,39 % WER auf dem englischen Hugging-Face-Open-ASR-Leaderboard, eine Verbesserung um 1,87 Prozentpunkte gegenüber Cohere Transcribe (03-2026) und 3,45 Prozentpunkte gegenüber OpenAI Whisper large-v3, sowie 2,55 % WER über sechs europäische Sprachen und 2,99 % WER auf FLEURS über 14 Sprachen; Nano kommt auf 5,22 % WER Englisch und schlägt damit ElevenLabs Scribe v3 und Mistral Voxtral Mini Transcribe 3. Bei robusten Bedingungen erzielt Transcribe 2 13,26 % WER auf CHiME-6, führt Long-Form-English mit 7,77 % WER vor Nano mit 8,20 % an und reduziert Fehler beim Code-Switching deutlich gegenüber NVIDIA Nemotron 3.5 Transcribe. Der Batch-Offline-Durchsatz liegt bei über 8.700-facher Echtzeit für Transcribe 2 und über 20.000-facher für Nano, während vLLM auf einer H100 4.310-fache bzw. 8.120-fache Echtzeit liefert; Wort-Timestamps senken den Durchsatz um 8 % bzw. 20 %, und OpenRouter bepreist Transcribe 2 mit 0,000025 USD und Nano mit 0,00000833 USD pro Audiossekunde. Nativ enthalten sind Wort-Timestamps, automatische Spracherkennung mit maximal 0,37 Prozentpunkten WER-Abweichung sowie Verbatim- und Clean-Modus; die Gewichte liegen auf Hugging Face, der Zugriff läuft über Cohere API, Model Vault, North, Compass und Dictation-Apps wie Superwhisper, Handy und Spokenly.</div>
+        <a href="https://cohere.com/blog/transcribe-2" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    </details>
+
+    <h2>Warp AI Terminal Blog (3 Artikel)</h2>
+    <div class="section-summary"><ul><li><strong>Open Factory Spec</strong>: Deklarative MIT-lizenzierte Spec definiert Software Factories als Code in einer factory.yaml, getrennt von der ausfuehrenden Runtime.</li><li><strong>Scorer und Metriken</strong>: LLM-as-a-judge-Scorer plus Kosten pro gemergtem PR messen Qualitaet; ein Cron-Agent oeffnet Self-Improvement-PRs ab zehn Failure-Faellen.</li><li><strong>Factory vs Agent Team</strong>: Foreman-Agent verteilt Triage, Spec, Implementierung und Review; Warp nennt 20-30 Prozent der PRs als automatisiert.</li><li><strong>Control Plane</strong>: Warp Factories nimmt Arbeit aus GitHub, Linear, Slack oder Jira an, erlaubt eigene Modelle, Hosting und Zero Data Retention.</li></ul></div>
+    <details class="collapsed-block"><summary>3 Artikel</summary>
+    <div class="article">
+        <div class="article-title">Company Introducing the Open Factory Spec: An open specification for software factories</div>
+        <div class="article-date">10.12.2026</div>
+        <div class="article-summary">Warp hat mit der Open Factory Spec (OFS) eine deklarative Spezifikation veröffentlicht, die Software Factories als Code definierbar macht; sie steht unter der MIT License, der Einstiegspunkt ist eine factory.yaml nebst unterstützenden Dateien. Die Spec beschreibt Agents mit Instruktionen, Skills und Modellkonfigurationen, Workflows zwischen Agents, Menschen und Systemen, Automations über Events, Schedules und Integrationen, Governance in Form von Permissions, Execution Environments und Approval Gates sowie Evaluation zur Messung und zum Benchmarking der Factory-Performance. Kernentscheidung ist die Trennung der Factory-Definition von der ausführenden Infrastruktur: Die Spec legt Konfiguration und Verhalten fest, ein separates Runtime interpretiert factory.yaml, orchestriert Agents und Workflows, provisioniert Execution Environments und erzwingt Quality Gates — Warp Factories ist eine solche Implementierung, weitere sollen folgen. Die Spezifikation stammt aus Warps eigener Praxis und wird für Kunden betrieben, über die bereits mehrere zehntausend PRs gemergt wurden; versioniert im Repository lässt sich die Factory per Pull Request reviewen, reproduzieren, aus wiederverwendbaren Komponenten zusammensetzen und systematisch verbessern. Warp will die Spec zunächst selbst pflegen und die Entwicklung später für breitere Community-Beteiligung öffnen, Ziel ist ein Industriestandard für Software Factories.</div>
+        <a href="https://www.warp.dev/blog/introducing-the-open-factory-spec-an-open-specification-for-software-factories" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    <div class="article">
+        <div class="article-title">How to build a software factory that self-improves</div>
+        <div class="article-date">09.12.2026</div>
+        <div class="article-summary">Eine Software-Factory zentralisiert das Agentensystem eines Teams in einer gemeinsamen Definition, damit Konversationsdaten teamweit anfallen und Verbesserungen über jeden Pull Request kumulieren — lokal verteilte Setups liefern dafür zu wenige Traces. Als Basismetriken dienen DORA-nahe Kennzahlen wie Gesamtausgaben, aufgeschlüsselt nach Inferenz- und Compute-Kosten, sowie die Kosten pro gemergtem PR, mit denen sich Ausreißer im Tokenverbrauch erkennen und Modellwechsel direkt bewerten lassen. Qualität messen separate „Scorer&quot; per LLM-as-a-judge: In Warp Factories definiert man sie mit Labels auf einer 0-bis-1-Skala, passingScore 0.5, samplingRate 100 (drosselbar auf 10 oder 25 zur Tokenersparnis) und selfImprovement true; als Modell dient im Beispiel gpt-5-6-luna-xhigh, und bei voller Sampling-Rate startet pro Konversation je ein leichter Luna-Lauf für die Scorer „Efficiency&quot; und „Test Quality&quot;. Der Self-Improvement-Agent läuft per Cron, sammelt fehlgeschlagene Runs, wartet mindestens 10 Failure-Fälle ab, um Overfitting auf einzelnes Feedback zu vermeiden, sucht gemeinsame Fehlermuster über Skills, Environment und Harness und öffnet PRs zur Review — im konkreten Fall ergänzte er setupCommands für apt-Pakete im Docker-Image warpdotdev/dev-base:latest, nachdem fehlende Linux-Bibliotheken im Sandbox zu wiederholten, ineffizienten Tool-Calls geführt hatten. Für die Sichtbarkeit dieser PRs empfiehlt der Artikel CODEOWNERS-Routing, und ein Scoring-Dashboard zeigt, ob Pass-Raten über die Zeit steigen und wie sich Qualität und Kosten pro gemergtem PR zueinander verhalten.</div>
+        <a href="https://www.warp.dev/blog/build-self-improving-software-factory" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    <div class="article">
+        <div class="article-title">Software factories vs. agent teams: how to choose</div>
+        <div class="article-date">08.12.2026</div>
+        <div class="article-summary">Warp stellt zwei Modelle gegenueber: eine Software Factory als code-definiertes System, das Coding-Agents in der Cloud ausfuehrt und messbar macht, und ein Agent Team als Delegationsmuster, bei dem ein Mensch oder ein Orchestrator-Agent Aufgaben an Spezialisten weitergibt — CEO Zach Lloyd rahmt das als konkurrierende Visionen, entscheidend ist aber nicht die Agentenzahl, sondern ob die Konfiguration versioniert, gemessen und teamweit verbesserbar ist statt in einer Chat-Historie zu liegen. Die Begruendung folgt einer Optimierungskette: ohne Messung keine Vergleichbarkeit, ohne standardisierte Runs kein gemeinsamer Ausfuehrungsort, ohne Code-Definition keine Experimente ueber Modell, Harness, Skills und Prompts und kein Rueckschreiben von Ergebnissen in die Definition. Als eigene Zahl nennt Warp, dass das Engineering-Team derzeit 20–30 % der PRs ueber Factories automatisiert; die Default-Factory in Warp Factories nutzt einen Foreman-Agenten, der Arbeit auf Triage-, Spec-, Implementierungs- und Review-Subagents verteilt, und Factory Benchmarks samt LLM-as-a-judge-Scoring liefern die Vergleichsebene jenseits gruener Testsuiten. Vier Fragen zeigen, was ein Team tatsaechlich betreibt: Kosten der letzten zehn agent-erledigten Tickets, Propagation einer besseren Loesung an alle, Rollback-Faehigkeit der Agent-Konfiguration wie bei einem Deploy und Vergleichbarkeit derselben zehn Aufgaben ueber zwei Modelle oder Harnesses. Agent Teams bleiben die richtige Wahl fuer Solo-Entwickler, kleine Teams ohne Plattform-Owner und explorative Greenfield-Arbeit; die Teammate-Metapher dagegen erzeugt Organisationsoverhead und verschenkt, dass Agents sich bewerten, versionieren und erneut ausfuehren lassen, weshalb der Umzug auf Cloud-Infrastruktur mit kurzlebigen Identities und vollstaendigen Run-Logs auch eine Governance-Entscheidung ist. Warp Factories positioniert sich als Control Plane statt als weiterer Coding-Agent neben Claude Code, Codex oder Cursor, nimmt Arbeit aus GitHub, GitLab, Linear, Jira, Slack, Teams oder ueber Factory MCP an, laesst jedes Modell und jeden Harness zu und erlaubt eigene Inferenz, eigenes Hosting und eigene Datenhaltung mit Zero Data Retention; Warp zaehlt ueber 700.000 Entwickler, darunter Docker, Ramp und Peloton, sowie mehr als die Haelfte der Fortune 500.</div>
+        <a href="https://www.warp.dev/blog/software-factories-vs-agent-teams-explained" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    </details>
+
+    <h2>Windsurf Announcements (2 Artikel)</h2>
+    <div class="section-summary"><ul><li><strong>OpenSysML</strong>: Erste offene Runtime für SysML v2, in 10 Wochen gebaut; 80,8 % der 17.228 Commits stammen von Devin.</li><li><strong>Devin Red Teaming</strong>: Allgemein verfügbare Agenten-Orchestrierung testet Live-Systeme wie ein Angreifer und erzeugt fertige Fix-Pull-Requests.</li><li><strong>Agentische Angriffe</strong>: CISA und UK NCSC sehen Agentenschwärme wie ARTEX als Beschleuniger bestehender Angriffstechniken von Discovery zu Exploitation.</li><li><strong>Gratis-Red-Team-Tests</strong>: Bis Januar 2027 kostenloser vollständiger Red-Team-Test pro Organisation; hunderte High-Severity-Funde bereits gemeldet.</li></ul></div>
+    <details class="collapsed-block"><summary>2 Artikel</summary>
+    <div class="article">
+        <div class="article-title">Case Studies Systems engineering at a new pace with OpenMBEE, NASA JPL &amp; Devin</div>
+        <div class="article-date">08.12.2026</div>
+        <div class="article-summary">Die OpenMBEE-Community hat mit OpenSysML eine erste offene Runtime für SysML v2 gebaut, die von der OMG im Juni 2025 verabschiedete Modellierungssprache — nach eigener Schätzung hätte konventionelle Entwicklung 15 bis 40 Person-Jahre gekostet, während die OMG-Referenzimplementierung seit Januar 2018 zwar validiert, aber nicht ausführt; mit Devin gelang der Bau in 10 Wochen. Bis zum 1. November stammten 13.914 der 17.228 Commits (80,8 %) von Devin, das Projekt umfasst rund 1,24 Mio. Zeilen Go inklusive Tests, 14.786 Testfunktionen und 86,9 % Line-Coverage. Die Agenten liefen parallel je auf eigener Cloud-VM über im Median 30 Branches pro aktivem Entwicklungstag (Spitze 71), am 3. September allein 837 Commits und 339 Merges; ein Repository-weites AGENTS.md mit Architekturvorgaben, vier Testebenen pro Feature und dokumentierte Spezifikations-Traceability hielten die Parallelarbeit konsistent. Differentialtests gegen den OMG-Pilot über 391 Beispieldateien ergaben 353 identische Fehler- und Warnmeldungen, die 38 Abweichungen wurden einzeln begründet, vier Bug-Reports führten zu drei bestätigten Upstream-Fixes (#790, #794, #802), und OpenSysML analysierte alle 100 OMG-Beispielmodelle sowie alle 512 Fehler der Pilot-Testsuiten. Das Modell des Thirty Meter Telescope mit 47.286 Elementen verarbeitet die Runtime in rund 20 Sekunden fehlerfrei; das Migrations-Ledger ordnet 31.955 Elemente direkt zu, 11.241 über Näherungen und 4.090 gar nicht. Unter Apache-2.0 kamen bis zum 12. November knapp 16.000 Downloads über GitHub Releases plus 29.000 über Paketmanager zusammen, Präsentationen folgen bei INCOSE IW (30. Januar bis 2. Februar 2027) und am Caltech (3. bis 5. Februar 2027), das technische Paper im Q1 2027.</div>
+        <a href="https://codeium.com/blog/opensysml" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    <div class="article">
+        <div class="article-title">Product Introducing Devin Red Teaming: Attack Yourself First</div>
+        <div class="article-date">07.12.2026</div>
+        <div class="article-summary">Cognition hat Devin Red Teaming als Teil der Devin-Plattform allgemein verfügbar gemacht: eine Orchestrierung von Agenten, die Live-Systeme wie ein Angreifer testet, angetrieben von Frontier-Cyber-Modellen wie Claude Mythos und SWE-2.1 Cyber, und die gefundenen Schwachstellen zurück auf die Codebasen abbildet sowie fertige Pull Requests erzeugt. Anlass ist die gleichlautende Warnung von CISA und UK NCSC vom 30. November 2026, dass Angreifer mit agentischen Frameworks wie ARTEX keine neuen Techniken erfinden, sondern alte nur schneller ausführen — Agentenschwärme probieren Endpunkte, Parameter und Credentials durch und wechseln in Minuten von Discovery zu Exploitation. Der Prozess läuft in sechs Schritten: Ziel-Autorisierung mit Ownership-Verifikation, Mapping der Angriffsfläche (Subdomains, Ports, Routen, Zuordnung zu Repositories), paralleles Jagen per Agentic MapReduce gegen Live-App und Quellcode sowie authentifizierte Sessions je Privilegienstufe, Beweis jedes Findings per Video und Reproduktionsschritten, Fix durch den Security Bot mit Live-Retest bis 403 Forbidden, danach wiederkehrende Scans. Zusätzlich lässt sich Devin über einen internen Foothold wie ein IoT-Gerät, einen neuen Entwickler-Laptop oder einen Bare-Metal-Server ansetzen, um interne Systeme und Netzwerkgrenzen zu prüfen. Abgesichert wird das durch deterministische Netzwerkkontrollen auf verifizierte Domains, Verhaltensmonitoring mit automatischem Pausieren bei Out-of-Scope-Aktivität und die Behandlung aller Zieldaten als untrusted; Red Teaming ergänzt Security Scans und den Security Bot innerhalb von Devin Security, bis Januar 2027 erhält jede Organisation einen kostenlosen vollständigen Red-Team-Test im Rahmen von über 100 Mio. US-Dollar an Gratis-Scans, und im Zuge der Entwicklung wurden bereits hunderte High-Severity-Schwachstellen an Bug-Bounty- und Disclosure-Programme gemeldet.</div>
+        <a href="https://codeium.com/blog/red-teaming" class="article-link" target="_blank">&rarr; Zum Original-Artikel</a>
+    </div>
+    </details>
+
+    <a href="index.html" class="back-link">&larr; Zur&uuml;ck zur &Uuml;bersicht</a>
+
+</body>
+</html>
